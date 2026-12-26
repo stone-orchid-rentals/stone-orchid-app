@@ -24,10 +24,15 @@ model Organization {
   // src/lib/contract.ts). Null means "use the built-in default template".
   contractTemplate String?
 
+  // Sales tax rate applied to new invoices, as a percent (7.5 = 7.5%). Null
+  // or 0 means no tax line is added.
+  taxRatePercent Decimal?
+
   items            Item[]
   clients          Client[]
   bookings         Booking[]
   bankTransactions BankTransaction[]
+  proposals        Proposal[]
 }
 
 // A physical rentable thing (a specific orchid arrangement, a table, etc).
@@ -60,7 +65,8 @@ model Item {
   conditionNotes     String?
   lowStockThreshold  Int?
 
-  bookingItems BookingItem[]
+  bookingItems         BookingItem[]
+  proposalOptionItems  ProposalOptionItem[]
 
   @@index([organizationId])
 }
@@ -153,6 +159,7 @@ model Booking {
   contracts Contract[]
   invoices  Invoice[]
   reminders Reminder[]
+  proposal  Proposal?
 
   @@index([organizationId])
   @@index([startDate, endDate])
@@ -279,4 +286,73 @@ model BankTransaction {
 
   @@index([organizationId])
   @@index([matchedInvoiceId])
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+// A quote sent to a prospective client before they commit, with one or more
+// selectable packages (ProposalOption). The client picks one on the public
+// view page, which creates the Client/Booking/Contract/Invoice records in
+// one step (see src/app/proposals/actions.ts) — this is the entry point
+// meant to replace a HoneyBook-style proposal.
+model Proposal {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  // Lead contact info, captured before a Client record necessarily exists.
+  clientName  String
+  clientEmail String?
+  clientPhone String?
+
+  eventName String?
+  venue     String?
+  startDate DateTime
+  endDate   DateTime
+
+  status ProposalStatus @default(DRAFT)
+  notes  String?
+
+  // Set once the client accepts an option (see acceptProposal).
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  options ProposalOption[]
+
+  @@index([organizationId])
+}
+
+// One selectable package within a proposal (e.g. "Essential", "Deluxe").
+model ProposalOption {
+  id          String   @id @default(cuid())
+  proposalId  String
+  proposal    Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  label       String
+  description String?
+  sortOrder   Int      @default(0)
+  isSelected  Boolean  @default(false)
+
+  items ProposalOptionItem[]
+
+  @@index([proposalId])
+}
+
+model ProposalOptionItem {
+  id       String         @id @default(cuid())
+  optionId String
+  option   ProposalOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     Item           @relation(fields: [itemId], references: [id])
+  quantity Int            @default(1)
+
+  @@index([optionId])
+  @@index([itemId])
 }

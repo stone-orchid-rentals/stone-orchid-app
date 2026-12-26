@@ -51,6 +51,9 @@ export default async function ItemReportsPage() {
           <p className="relative text-sm text-white/70">
             Estimated revenue based on quantity × daily rate × rental days, across all non-cancelled bookings.
           </p>
+          <Link href="/reports/revenue" className="relative mt-2 inline-block text-sm text-white/70 underline hover:text-white">
+            View revenue &amp; tax summary →
+          </Link>
         </div>
 
         <div className="grid grid-cols-3 gap-4">

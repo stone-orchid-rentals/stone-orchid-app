@@ -17,6 +17,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/contracts\/[^/]+\/sign(\/.*)?$/,
   /^\/contracts\/[^/]+\/pdf$/,
   /^\/invoices\/[^/]+\/pay$/,
+  /^\/proposals\/[^/]+\/view$/,
 ];
 
 export function proxy(request: NextRequest) {

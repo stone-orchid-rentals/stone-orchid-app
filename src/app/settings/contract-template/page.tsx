@@ -4,7 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { DEFAULT_CONTRACT_TEMPLATE } from "@/lib/contract";
-import { saveContractTemplate, resetContractTemplate } from "./actions";
+import { saveContractTemplate, resetContractTemplate, saveTaxRate } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
 
 export default async function ContractTemplatePage() {
@@ -21,6 +21,31 @@ export default async function ContractTemplatePage() {
         <Link href="/" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← Home
         </Link>
+      </div>
+
+      <div className="app-card space-y-3 p-5">
+        <h2 className="font-brand-heading font-medium text-brand-plum">Sales tax</h2>
+        <p className="text-sm text-gray-500">
+          Applied as a line item on invoices generated from an accepted proposal. Leave blank for no tax.
+        </p>
+        <form action={saveTaxRate} className="flex items-center gap-2">
+          <input
+            name="taxRatePercent"
+            type="number"
+            step="0.01"
+            min="0"
+            defaultValue={org.taxRatePercent?.toString() ?? ""}
+            placeholder="e.g. 7.0"
+            className="w-32 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
+          />
+          <span className="text-sm text-gray-500">%</span>
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
+            Save
+          </button>
+        </form>
       </div>
 
       <p className="text-sm text-gray-500">

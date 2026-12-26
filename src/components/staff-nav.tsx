@@ -9,6 +9,7 @@ const LOGO_URL =
 const LINKS = [
   { href: "/inventory", label: "Inventory" },
   { href: "/book", label: "New Booking" },
+  { href: "/proposals", label: "Proposals" },
   { href: "/bookings", label: "Bookings" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/reports/items", label: "Reports" },

@@ -20,3 +20,13 @@ export async function resetContractTemplate() {
   });
   revalidatePath("/settings/contract-template");
 }
+
+export async function saveTaxRate(formData: FormData) {
+  const raw = String(formData.get("taxRatePercent") ?? "").trim();
+  const rate = raw ? parseFloat(raw) : null;
+  await prisma.organization.update({
+    where: { id: DEFAULT_ORG_ID },
+    data: { taxRatePercent: rate != null && !Number.isNaN(rate) ? rate : null },
+  });
+  revalidatePath("/settings/contract-template");
+}
