@@ -30,11 +30,6 @@ export const metadata: Metadata = {
   description: "Internal booking & inventory tool",
 };
 
-// Every page here reads live booking/inventory data on every request; there's
-// no meaningful static shell to ship instantly, so opt the whole app out of
-// instant-navigation prerendering rather than add Suspense boundaries everywhere.
-export const instant = false;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
