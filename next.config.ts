@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   outputFileTracingIncludes: {
-    "/*": ["./src/generated/prisma/**/*"],
+    "/**": ["./src/generated/prisma/**/*"],
   },
   turbopack: {
     rules: {
