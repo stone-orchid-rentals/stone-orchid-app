@@ -33,9 +33,13 @@ export default async function InventoryPage() {
   end.setUTCDate(end.getUTCDate() + LOW_STOCK_WINDOW_DAYS);
 
   const lowStockItems: { item: (typeof items)[number]; minAvailable: number }[] = [];
+  const availableToday = new Map<string, number>();
   for (const item of items) {
-    if (item.lowStockThreshold == null) continue;
     const bookedByDay = await getBookedQuantityByDay(item.id, start, end);
+    const todayBooked = bookedByDay.get(start.toISOString().slice(0, 10)) ?? 0;
+    availableToday.set(item.id, item.qtyTotal - todayBooked);
+
+    if (item.lowStockThreshold == null) continue;
     const minAvailable = Math.min(
       ...Array.from({ length: LOW_STOCK_WINDOW_DAYS }, (_, i) => {
         const d = new Date(start);
@@ -107,6 +111,7 @@ export default async function InventoryPage() {
               <th className="p-3 font-semibold">Item</th>
               <th className="p-3 font-semibold">Category</th>
               <th className="p-3 font-semibold">Qty owned</th>
+              <th className="p-3 font-semibold">Available now</th>
               <th className="p-3 font-semibold">Daily rate</th>
               <th className="p-3 font-semibold">Condition</th>
               <th className="p-3"></th>
@@ -132,6 +137,21 @@ export default async function InventoryPage() {
                 <td className="p-3 font-medium text-gray-800">{item.name}</td>
                 <td className="p-3 text-gray-500">{item.category}</td>
                 <td className="p-3">{item.qtyTotal}</td>
+                <td className="p-3">
+                  {(() => {
+                    const avail = availableToday.get(item.id) ?? item.qtyTotal;
+                    const isLow = item.lowStockThreshold != null && avail <= item.lowStockThreshold;
+                    return (
+                      <span
+                        className={`font-medium ${
+                          avail <= 0 ? "text-red-600" : isLow ? "text-amber-600" : "text-green-700"
+                        }`}
+                      >
+                        {avail} of {item.qtyTotal}
+                      </span>
+                    );
+                  })()}
+                </td>
                 <td className="p-3 font-medium text-brand-plum">{item.dailyRate ? `$${item.dailyRate}` : "—"}</td>
                 <td className="p-3">
                   <span
