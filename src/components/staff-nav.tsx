@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/proposals", label: "Proposals" },
   { href: "/bookings", label: "Bookings" },
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/reports/items", label: "Reports" },
   { href: "/reminders", label: "Reminders" },
   { href: "/clients", label: "Clients" },
