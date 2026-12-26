@@ -54,19 +54,20 @@ export default async function InventoryPage() {
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-4xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-brand-heading text-3xl font-semibold text-brand-plum">Inventory</h1>
-          <p className="text-sm text-gray-500">{items.length} active items</p>
+    <main className="mx-auto max-w-4xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <div className="relative">
+          <h1 className="font-brand-heading text-3xl font-semibold">Inventory</h1>
+          <p className="text-sm text-white/70">{items.length} active items</p>
         </div>
-        <div className="flex items-center gap-3">
-          <Link href="/inventory/bulk" className="text-sm text-brand-plum/70 hover:text-brand-plum">
+        <div className="relative flex items-center gap-3">
+          <Link href="/inventory/bulk" className="text-sm text-white/70 transition-colors hover:text-white">
             Bulk tools
           </Link>
           <Link
             href="/inventory/new"
-            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white hover:bg-brand-plum-light"
+            className="rounded-full bg-white px-4 py-2 text-sm font-medium text-brand-plum shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
           >
             + Add item
           </Link>
@@ -98,50 +99,61 @@ export default async function InventoryPage() {
         </div>
       )}
 
-      <table className="w-full overflow-hidden rounded-xl border border-brand-plum/10 bg-white text-sm">
-        <thead className="bg-brand-blush/40 text-left text-brand-plum">
-          <tr>
-            <th className="p-3"></th>
-            <th className="p-3">Item</th>
-            <th className="p-3">Category</th>
-            <th className="p-3">Qty owned</th>
-            <th className="p-3">Daily rate</th>
-            <th className="p-3">Condition</th>
-            <th className="p-3"></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-brand-plum/10">
-          {items.map((item) => (
-            <tr key={item.id} className="transition-colors hover:bg-brand-blush/20">
-              <td className="p-3">
-                {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} className="h-10 w-10 rounded-lg object-cover" />
-                ) : (
-                  <div className="h-10 w-10 rounded-lg bg-brand-blush" />
-                )}
-              </td>
-              <td className="p-3 font-medium text-gray-800">{item.name}</td>
-              <td className="p-3 text-gray-500">{item.category}</td>
-              <td className="p-3">{item.qtyTotal}</td>
-              <td className="p-3">{item.dailyRate ? `$${item.dailyRate}` : "—"}</td>
-              <td className="p-3">
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CONDITION_STYLES[item.condition]}`}>
-                  {CONDITION_LABELS[item.condition]}
-                </span>
-              </td>
-              <td className="p-3 whitespace-nowrap">
-                <Link href={`/inventory/${item.id}`} className="text-brand-plum hover:underline">
-                  Availability
-                </Link>{" "}
-                ·{" "}
-                <Link href={`/inventory/${item.id}/edit`} className="text-brand-plum hover:underline">
-                  Edit
-                </Link>
-              </td>
+      <div className="app-card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gradient-to-r from-brand-blush to-brand-blush/40 text-left text-brand-plum">
+            <tr>
+              <th className="p-3"></th>
+              <th className="p-3 font-semibold">Item</th>
+              <th className="p-3 font-semibold">Category</th>
+              <th className="p-3 font-semibold">Qty owned</th>
+              <th className="p-3 font-semibold">Daily rate</th>
+              <th className="p-3 font-semibold">Condition</th>
+              <th className="p-3"></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-brand-plum/10">
+            {items.map((item, i) => (
+              <tr
+                key={item.id}
+                className={`transition-colors hover:bg-brand-blush/30 ${i % 2 === 1 ? "bg-brand-cream/40" : ""}`}
+              >
+                <td className="p-3">
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="h-10 w-10 rounded-lg object-cover shadow-sm ring-1 ring-brand-plum/10"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+                  )}
+                </td>
+                <td className="p-3 font-medium text-gray-800">{item.name}</td>
+                <td className="p-3 text-gray-500">{item.category}</td>
+                <td className="p-3">{item.qtyTotal}</td>
+                <td className="p-3 font-medium text-brand-plum">{item.dailyRate ? `$${item.dailyRate}` : "—"}</td>
+                <td className="p-3">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium shadow-sm ${CONDITION_STYLES[item.condition]}`}
+                  >
+                    {CONDITION_LABELS[item.condition]}
+                  </span>
+                </td>
+                <td className="p-3 whitespace-nowrap">
+                  <Link href={`/inventory/${item.id}`} className="text-brand-plum hover:underline">
+                    Availability
+                  </Link>{" "}
+                  ·{" "}
+                  <Link href={`/inventory/${item.id}/edit`} className="text-brand-plum hover:underline">
+                    Edit
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
     </>
   );
