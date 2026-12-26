@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
 
 export default async function Home() {
+  await connection();
   const [itemCount, bookingCount, activeCount, upcoming] = await Promise.all([
     prisma.item.count({ where: { organizationId: DEFAULT_ORG_ID, active: true } }),
     prisma.booking.count({ where: { organizationId: DEFAULT_ORG_ID } }),
