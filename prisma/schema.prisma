@@ -52,6 +52,19 @@ model Expense {
   @@index([organizationId])
 }
 
+// A photo in an item's gallery. Item.imageUrl is kept in sync as the lowest
+// sortOrder image's url, so single-photo call sites keep working untouched.
+model ItemImage {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+}
+
 // A physical rentable thing (a specific orchid arrangement, a table, etc).
 // Quantity-tracked: "qtyTotal" units of this item exist, and a booking
 // reserves some number of them for a date range.
@@ -84,6 +97,7 @@ model Item {
 
   bookingItems         BookingItem[]
   proposalOptionItems  ProposalOptionItem[]
+  images               ItemImage[]
 
   @@index([organizationId])
 }

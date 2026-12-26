@@ -27,7 +27,12 @@ export default async function ProposalBuilderPage({
   const { proposalId } = await params;
   const proposal = await prisma.proposal.findUnique({
     where: { id: proposalId },
-    include: { options: { include: { items: { include: { item: true } } }, orderBy: { sortOrder: "asc" } } },
+    include: {
+      options: {
+        include: { items: { include: { item: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
+        orderBy: { sortOrder: "asc" },
+      },
+    },
   });
   if (!proposal) notFound();
 
@@ -152,7 +157,12 @@ export default async function ProposalBuilderPage({
                   {option.items.length === 0 && <li className="p-3 text-gray-400">No items yet.</li>}
                   {option.items.map((oi) => (
                     <li key={oi.id} className="flex items-center justify-between p-3">
-                      <span>
+                      <span className="flex items-center gap-2.5">
+                        {oi.item.images[0] ? (
+                          <img src={oi.item.images[0].url} alt="" className="h-8 w-8 rounded-md object-cover" />
+                        ) : (
+                          <span className="h-8 w-8 rounded-md bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+                        )}
                         {oi.item.name} x{oi.quantity}
                       </span>
                       <div className="flex items-center gap-3">

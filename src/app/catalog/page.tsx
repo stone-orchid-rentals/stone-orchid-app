@@ -21,6 +21,7 @@ export default async function CatalogPage({
       active: true,
       ...(category ? { category } : {}),
     },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
     orderBy: [{ category: "asc" }, { name: "asc" }],
   });
 
@@ -76,7 +77,7 @@ export default async function CatalogPage({
             category: item.category,
             description: item.description,
             dailyRate: item.dailyRate ? item.dailyRate.toString() : null,
-            imageUrl: item.imageUrl,
+            images: item.images.map((img) => img.url),
           }))}
         />
 

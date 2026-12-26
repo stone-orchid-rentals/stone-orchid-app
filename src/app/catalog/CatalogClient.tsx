@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ImageCarousel } from "@/components/ImageCarousel";
 
 export type CatalogItem = {
   id: string;
@@ -9,7 +10,7 @@ export type CatalogItem = {
   category: string | null;
   description: string | null;
   dailyRate: string | null;
-  imageUrl: string | null;
+  images: string[];
 };
 
 const CART_KEY = "stoneOrchidCart";
@@ -62,24 +63,22 @@ export function CatalogClient({ items }: { items: CatalogItem[] }) {
           return (
             <div
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-brand-plum/10 bg-white shadow-sm transition-transform hover:-translate-y-1 hover:shadow-md"
+              className="overflow-hidden rounded-2xl border border-brand-plum/10 bg-white shadow-sm transition-all hover:-translate-y-1.5 hover:shadow-xl"
             >
-              {item.imageUrl ? (
-                <img src={item.imageUrl} alt={item.name} className="h-48 w-full object-cover" />
-              ) : (
-                <div className="flex h-48 w-full items-center justify-center bg-gradient-to-br from-brand-blush to-brand-gold-light/40 text-sm text-brand-plum/40">
-                  No photo yet
+              <ImageCarousel images={item.images} alt={item.name} className="h-64" />
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-brand-heading text-lg font-medium leading-snug">{item.name}</h2>
+                  {item.dailyRate && (
+                    <span className="shrink-0 whitespace-nowrap font-brand-heading text-base font-semibold text-brand-plum">
+                      ${item.dailyRate}<span className="text-xs font-normal text-brand-plum/50">/day</span>
+                    </span>
+                  )}
                 </div>
-              )}
-              <div className="p-4">
-                <h2 className="font-brand-heading text-lg font-medium">{item.name}</h2>
-                {item.category && <p className="text-xs uppercase tracking-wide text-brand-gold">{item.category}</p>}
+                {item.category && <p className="mt-1 text-xs uppercase tracking-wide text-brand-gold">{item.category}</p>}
                 {item.description && <p className="mt-2 text-sm text-brand-plum/70">{item.description}</p>}
-                {item.dailyRate && (
-                  <p className="mt-2 text-sm font-medium text-brand-plum">${item.dailyRate}/day</p>
-                )}
 
-                <div className="mt-3 flex items-center justify-between rounded-full border border-brand-plum/15 p-1">
+                <div className="mt-4 flex items-center justify-between rounded-full border border-brand-plum/15 p-1">
                   <button
                     type="button"
                     onClick={() => setQty(item.id, qty - 1)}

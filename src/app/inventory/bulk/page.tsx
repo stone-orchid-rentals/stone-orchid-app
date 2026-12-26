@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { importInventoryCsv } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
+import { BulkPhotoUpload } from "./BulkPhotoUpload";
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_ORG_ID } from "@/lib/org";
 
 export default async function BulkInventoryPage({
   searchParams,
@@ -8,6 +11,12 @@ export default async function BulkInventoryPage({
   searchParams: Promise<{ error?: string; success?: string; created?: string; updated?: string }>;
 }) {
   const { error, success, created, updated } = await searchParams;
+
+  const items = await prisma.item.findMany({
+    where: { organizationId: DEFAULT_ORG_ID, active: true },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
 
   return (
     <>
@@ -48,6 +57,16 @@ export default async function BulkInventoryPage({
         >
           Download CSV
         </a>
+      </div>
+
+      <div className="app-card space-y-3 p-4">
+        <h2 className="font-brand-heading font-medium text-brand-plum">Bulk photo upload</h2>
+        <p className="text-sm text-gray-500">
+          Drag in photos for many items at once — we&apos;ll guess which item each one belongs to by filename
+          (e.g. <code className="font-mono text-xs">crystal-candelabra-1.jpg</code>), and you confirm or fix the
+          match before uploading.
+        </p>
+        <BulkPhotoUpload items={items} />
       </div>
 
       <div className="app-card space-y-3 p-4">

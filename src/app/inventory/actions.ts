@@ -4,7 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { saveUploadedPhoto } from "@/lib/storage";
+import { saveUploadedPhoto, saveUploadedPhotos } from "@/lib/storage";
+
+async function syncCoverPhoto(itemId: string) {
+  const first = await prisma.itemImage.findFirst({ where: { itemId }, orderBy: { sortOrder: "asc" } });
+  await prisma.item.update({ where: { id: itemId }, data: { imageUrl: first?.url ?? null } });
+}
 
 function parseItemFields(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
@@ -40,11 +45,16 @@ export async function createItem(formData: FormData) {
   const fields = parseItemFields(formData);
   if (!fields.name) return;
 
-  const photo = formData.get("photo") as File | null;
-  const imageUrl = photo ? await saveUploadedPhoto(photo) : null;
+  const photos = formData.getAll("photos") as File[];
+  const urls = await saveUploadedPhotos(photos);
 
   const item = await prisma.item.create({
-    data: { organizationId: DEFAULT_ORG_ID, ...fields, imageUrl },
+    data: {
+      organizationId: DEFAULT_ORG_ID,
+      ...fields,
+      imageUrl: urls[0] ?? null,
+      images: urls.length ? { create: urls.map((url, i) => ({ url, sortOrder: i })) } : undefined,
+    },
   });
 
   redirect(`/inventory/${item.id}`);
@@ -54,17 +64,80 @@ export async function updateItem(itemId: string, formData: FormData) {
   const fields = parseItemFields(formData);
   if (!fields.name) return;
 
-  const photo = formData.get("photo") as File | null;
-  const imageUrl = photo ? await saveUploadedPhoto(photo) : undefined;
+  const photos = formData.getAll("photos") as File[];
+  const urls = await saveUploadedPhotos(photos);
 
   await prisma.item.update({
     where: { id: itemId },
-    data: { ...fields, ...(imageUrl ? { imageUrl } : {}) },
+    data: { ...fields },
   });
 
+  if (urls.length) {
+    const maxOrder = await prisma.itemImage.aggregate({ where: { itemId }, _max: { sortOrder: true } });
+    const start = (maxOrder._max.sortOrder ?? -1) + 1;
+    await prisma.itemImage.createMany({
+      data: urls.map((url, i) => ({ itemId, url, sortOrder: start + i })),
+    });
+    await syncCoverPhoto(itemId);
+  }
+
   revalidatePath(`/inventory/${itemId}`);
+  revalidatePath(`/inventory/${itemId}/edit`);
   revalidatePath("/inventory");
   redirect(`/inventory/${itemId}`);
+}
+
+export async function bulkAssignPhotos(formData: FormData) {
+  const files = formData.getAll("photos") as File[];
+  const itemIds = JSON.parse(String(formData.get("itemIds") ?? "[]")) as string[];
+
+  const affected = new Set<string>();
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const itemId = itemIds[i];
+    if (!file || file.size === 0 || !itemId) continue;
+
+    const [url] = await saveUploadedPhotos([file]);
+    if (!url) continue;
+
+    const maxOrder = await prisma.itemImage.aggregate({ where: { itemId }, _max: { sortOrder: true } });
+    await prisma.itemImage.create({ data: { itemId, url, sortOrder: (maxOrder._max.sortOrder ?? -1) + 1 } });
+    affected.add(itemId);
+  }
+
+  for (const itemId of affected) {
+    await syncCoverPhoto(itemId);
+    revalidatePath(`/inventory/${itemId}`);
+  }
+  revalidatePath("/inventory");
+
+  return { uploaded: affected.size };
+}
+
+export async function deleteItemImage(itemId: string, imageId: string) {
+  await prisma.itemImage.delete({ where: { id: imageId } });
+  await syncCoverPhoto(itemId);
+  revalidatePath(`/inventory/${itemId}/edit`);
+  revalidatePath(`/inventory/${itemId}`);
+  revalidatePath("/inventory");
+}
+
+export async function moveItemImage(itemId: string, imageId: string, direction: "up" | "down") {
+  const images = await prisma.itemImage.findMany({ where: { itemId }, orderBy: { sortOrder: "asc" } });
+  const idx = images.findIndex((img) => img.id === imageId);
+  const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+  if (idx === -1 || swapIdx < 0 || swapIdx >= images.length) return;
+
+  const a = images[idx];
+  const b = images[swapIdx];
+  await prisma.$transaction([
+    prisma.itemImage.update({ where: { id: a.id }, data: { sortOrder: b.sortOrder } }),
+    prisma.itemImage.update({ where: { id: b.id }, data: { sortOrder: a.sortOrder } }),
+  ]);
+  await syncCoverPhoto(itemId);
+  revalidatePath(`/inventory/${itemId}/edit`);
+  revalidatePath(`/inventory/${itemId}`);
+  revalidatePath("/inventory");
 }
 
 export async function deactivateItem(itemId: string) {

@@ -4,10 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { ItemForm } from "../../ItemForm";
 import { updateItem, deactivateItem } from "../../actions";
 import { StaffNav } from "@/components/staff-nav";
+import { ImageGallery } from "../ImageGallery";
 
 export default async function EditItemPage({ params }: { params: Promise<{ itemId: string }> }) {
   const { itemId } = await params;
-  const item = await prisma.item.findUnique({ where: { id: itemId } });
+  const item = await prisma.item.findUnique({
+    where: { id: itemId },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
+  });
   if (!item) notFound();
 
   return (
@@ -21,6 +25,8 @@ export default async function EditItemPage({ params }: { params: Promise<{ itemI
           ← Item
         </Link>
       </div>
+      <ImageGallery itemId={item.id} images={item.images} />
+
       <ItemForm item={item} action={updateItem.bind(null, item.id)} submitLabel="Save changes" />
 
       <form action={deactivateItem.bind(null, item.id)} className="border-t border-brand-plum/10 pt-4">

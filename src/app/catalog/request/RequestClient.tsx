@@ -5,7 +5,7 @@ import Link from "next/link";
 import { submitCatalogRequest } from "./actions";
 import { brandButtonClass, brandInputClass } from "@/components/client-brand";
 
-type ItemInfo = { id: string; name: string; dailyRate: string | null };
+type ItemInfo = { id: string; name: string; dailyRate: string | null; imageUrl: string | null };
 const CART_KEY = "stoneOrchidCart";
 
 export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boolean }) {
@@ -67,9 +67,16 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
               key={item!.id}
               className="flex items-center justify-between rounded-xl border border-brand-plum/10 bg-brand-cream/60 p-3"
             >
-              <div>
-                <div className="text-sm font-medium text-brand-plum">{item!.name}</div>
-                {item!.dailyRate && <div className="text-xs text-brand-plum/60">${item!.dailyRate}/day</div>}
+              <div className="flex items-center gap-3">
+                {item!.imageUrl ? (
+                  <img src={item!.imageUrl} alt={item!.name} className="h-10 w-10 rounded-lg object-cover" />
+                ) : (
+                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+                )}
+                <div>
+                  <div className="text-sm font-medium text-brand-plum">{item!.name}</div>
+                  {item!.dailyRate && <div className="text-xs text-brand-plum/60">${item!.dailyRate}/day</div>}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button

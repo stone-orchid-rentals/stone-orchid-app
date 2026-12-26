@@ -1,4 +1,5 @@
 import type { Item } from "@/generated/prisma/client";
+import { PhotoDropzone } from "@/components/PhotoDropzone";
 
 const CONDITIONS = [
   { value: "GOOD", label: "Good" },
@@ -80,13 +81,12 @@ export function ItemForm({
           Condition notes
           <input name="conditionNotes" defaultValue={item?.conditionNotes ?? ""} placeholder="e.g. small chip, dry clean only" className="mt-1 w-full rounded-lg border border-brand-plum/20 p-2 focus:border-brand-plum/50 focus:outline-none" />
         </label>
-        <label className="block text-sm text-gray-600 sm:col-span-2">
-          Photo {item?.imageUrl && <span className="text-xs text-gray-500">(uploading replaces the current one)</span>}
-          <input name="photo" type="file" accept="image/*" className="mt-1 w-full rounded-lg border border-brand-plum/20 p-2 text-sm focus:border-brand-plum/50 focus:outline-none" />
-        </label>
-        {item?.imageUrl && (
-          <img src={item.imageUrl} alt={item.name} className="h-32 w-32 rounded-lg object-cover sm:col-span-2" />
-        )}
+        <div className="sm:col-span-2">
+          <span className="mb-1 block text-sm text-gray-600">
+            Photos {item && <span className="text-xs text-gray-500">(added here, appended to the gallery below)</span>}
+          </span>
+          <PhotoDropzone />
+        </div>
       </div>
       <button type="submit" className="rounded-full bg-brand-plum px-6 py-2.5 text-white hover:bg-brand-plum-light">
         {submitLabel}

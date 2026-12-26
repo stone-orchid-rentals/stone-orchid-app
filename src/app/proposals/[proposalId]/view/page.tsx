@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { acceptProposal } from "../../actions";
 import { ClientBrandShell, BrandHeading, brandButtonClass } from "@/components/client-brand";
+import { ImageCarousel } from "@/components/ImageCarousel";
 
 function rentalDays(start: Date, end: Date): number {
   const ms = end.getTime() - start.getTime();
@@ -18,7 +19,12 @@ export default async function ProposalViewPage({
   const { proposalId } = await params;
   const proposal = await prisma.proposal.findUnique({
     where: { id: proposalId },
-    include: { options: { include: { items: { include: { item: true } } }, orderBy: { sortOrder: "asc" } } },
+    include: {
+      options: {
+        include: { items: { include: { item: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
+        orderBy: { sortOrder: "asc" },
+      },
+    },
   });
   if (!proposal) notFound();
 
@@ -55,11 +61,13 @@ export default async function ProposalViewPage({
             (sum, oi) => sum + oi.quantity * days * Number(oi.item.dailyRate ?? 0),
             0,
           );
+          const heroImages = option.items.flatMap((oi) => oi.item.images.map((img) => img.url));
           return (
             <div
               key={option.id}
-              className="flex flex-col overflow-hidden rounded-2xl border border-brand-plum/10 bg-white shadow-sm"
+              className="flex flex-col overflow-hidden rounded-2xl border border-brand-plum/10 bg-white shadow-sm transition-shadow hover:shadow-lg"
             >
+              <ImageCarousel images={heroImages} alt={option.label} className="h-48" />
               <div className="app-gradient-plum p-5 text-white">
                 <h2 className="font-brand-heading text-xl font-semibold">{option.label}</h2>
                 {option.description && <p className="mt-1 text-sm text-white/70">{option.description}</p>}
@@ -67,8 +75,8 @@ export default async function ProposalViewPage({
               <div className="flex-1 space-y-2 p-5 text-sm">
                 {option.items.map((oi) => (
                   <div key={oi.id} className="flex items-center gap-3">
-                    {oi.item.imageUrl ? (
-                      <img src={oi.item.imageUrl} alt={oi.item.name} className="h-10 w-10 rounded-lg object-cover" />
+                    {oi.item.images[0] ? (
+                      <img src={oi.item.images[0].url} alt={oi.item.name} className="h-10 w-10 rounded-lg object-cover" />
                     ) : (
                       <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
                     )}
