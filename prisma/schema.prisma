@@ -100,6 +100,13 @@ model ClientNote {
   createdAt DateTime @default(now())
 }
 
+enum DepositStatus {
+  NONE
+  HELD
+  REFUNDED
+  FORFEITED
+}
+
 enum BookingStatus {
   INQUIRY
   CONTRACT_SENT
@@ -131,6 +138,13 @@ model Booking {
   deliveryNotes String?
   returnedAt    DateTime?
   returnNotes   String?
+
+  // Refundable damage/security deposit, tracked separately from rental
+  // revenue (which flows through Invoice/InvoiceLineItem).
+  depositAmount Decimal?
+  depositStatus DepositStatus @default(NONE)
+  depositPaidAt     DateTime?
+  depositRefundedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

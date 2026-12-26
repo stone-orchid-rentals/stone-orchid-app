@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { generateContract } from "./contract-actions";
 import { generateInvoice } from "./invoice-actions";
 import { markDelivered, markReturned } from "./delivery-actions";
+import { setDepositAmount, refundDeposit, forfeitDeposit } from "./deposit-actions";
 import { StaffNav } from "@/components/staff-nav";
 
 export default async function BookingDetailPage({
@@ -35,9 +36,14 @@ export default async function BookingDetailPage({
       <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
         <h1 className="relative font-brand-heading text-2xl font-semibold">{booking.eventName || "Booking"}</h1>
-        <Link href="/bookings" className="relative text-sm text-white/70 transition-colors hover:text-white">
-          ← All bookings
-        </Link>
+        <div className="relative flex items-center gap-4">
+          <Link href={`/bookings/${booking.id}/packing-list`} className="text-sm text-white/70 transition-colors hover:text-white">
+            Packing list
+          </Link>
+          <Link href="/bookings" className="text-sm text-white/70 transition-colors hover:text-white">
+            ← All bookings
+          </Link>
+        </div>
       </div>
 
       <div className="app-card space-y-1.5 p-5 text-sm">
@@ -63,6 +69,76 @@ export default async function BookingDetailPage({
             {booking.status}
           </span>
         </p>
+      </div>
+
+      <div className="app-card space-y-3 p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-brand-heading font-medium text-brand-plum">Security deposit</h2>
+          {booking.depositAmount != null && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium shadow-sm ${
+                booking.depositStatus === "REFUNDED"
+                  ? "bg-green-100 text-green-700"
+                  : booking.depositStatus === "FORFEITED"
+                  ? "bg-red-100 text-red-700"
+                  : "bg-brand-blush text-brand-plum"
+              }`}
+            >
+              {booking.depositStatus}
+            </span>
+          )}
+        </div>
+
+        {booking.depositAmount != null ? (
+          <div className="space-y-2 text-sm">
+            <p>
+              <span className="text-gray-500">Held:</span> ${Number(booking.depositAmount).toFixed(2)}
+              {booking.depositPaidAt && (
+                <span className="text-gray-400"> · since {booking.depositPaidAt.toISOString().slice(0, 10)}</span>
+              )}
+            </p>
+            {booking.depositRefundedAt && (
+              <p className="text-gray-500">Refunded {booking.depositRefundedAt.toISOString().slice(0, 10)}</p>
+            )}
+            {booking.depositStatus === "HELD" && (
+              <div className="flex gap-2">
+                <form action={refundDeposit.bind(null, booking.id)}>
+                  <button
+                    type="submit"
+                    className="rounded-full border border-green-300 px-3.5 py-1.5 text-sm text-green-700 hover:bg-green-50"
+                  >
+                    Refund deposit
+                  </button>
+                </form>
+                <form action={forfeitDeposit.bind(null, booking.id)}>
+                  <button
+                    type="submit"
+                    className="rounded-full border border-red-300 px-3.5 py-1.5 text-sm text-red-700 hover:bg-red-50"
+                  >
+                    Forfeit (damage)
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        ) : (
+          <form action={setDepositAmount.bind(null, booking.id)} className="flex items-center gap-2">
+            <input
+              name="depositAmount"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="Deposit amount"
+              className="w-40 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-full bg-brand-plum px-3.5 py-1.5 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+            >
+              Record deposit held
+            </button>
+          </form>
+        )}
       </div>
 
       <div>

@@ -13,6 +13,7 @@ import type { NextRequest } from "next/server";
 const COOKIE_NAME = "stone_orchid_auth";
 const PUBLIC_PATH_PATTERNS = [
   /^\/inquire(\/.*)?$/,
+  /^\/catalog(\/.*)?$/,
   /^\/contracts\/[^/]+\/sign(\/.*)?$/,
   /^\/contracts\/[^/]+\/pdf$/,
   /^\/invoices\/[^/]+\/pay$/,
