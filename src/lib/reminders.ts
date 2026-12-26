@@ -1,0 +1,145 @@
+import { prisma } from "@/lib/prisma";
+import { sendEmail } from "@/lib/email";
+import { DEFAULT_ORG_ID } from "@/lib/org";
+import type { ReminderType } from "@/generated/prisma/client";
+
+const DAY_MS = 1000 * 60 * 60 * 24;
+
+const COOLDOWN_DAYS: Record<ReminderType, number> = {
+  CONTRACT_UNSIGNED: 3,
+  PAYMENT_DUE: 3,
+  DELIVERY_UPCOMING: 1,
+  RETURN_DUE: 1,
+};
+
+type DueReminder = {
+  bookingId: string;
+  type: ReminderType;
+  recipientEmail?: string;
+  subject: string;
+  body: string;
+};
+
+async function wasRemindedRecently(bookingId: string, type: ReminderType): Promise<boolean> {
+  const cutoff = new Date(Date.now() - COOLDOWN_DAYS[type] * DAY_MS);
+  const recent = await prisma.reminder.findFirst({
+    where: { bookingId, type, createdAt: { gte: cutoff } },
+  });
+  return recent !== null;
+}
+
+/**
+ * Scans all active bookings for conditions that warrant a reminder:
+ * - Contract sent but not signed for 3+ days
+ * - Invoice sent but not paid, with the event within 7 days
+ * - Delivery (event start) within 2 days and not yet marked delivered
+ * - Event end date has passed and items haven't been marked returned
+ */
+export async function computeDueReminders(now: Date = new Date()): Promise<DueReminder[]> {
+  const bookings = await prisma.booking.findMany({
+    where: { organizationId: DEFAULT_ORG_ID, status: { notIn: ["CANCELLED"] } },
+    include: { client: true, contracts: true, invoices: true },
+  });
+
+  const due: DueReminder[] = [];
+
+  for (const booking of bookings) {
+    const daysUntilStart = (booking.startDate.getTime() - now.getTime()) / DAY_MS;
+    const daysSinceEnd = (now.getTime() - booking.endDate.getTime()) / DAY_MS;
+
+    // Contract sent but not signed for 3+ days
+    const latestContract = booking.contracts[booking.contracts.length - 1];
+    if (
+      latestContract &&
+      latestContract.status === "SENT" &&
+      (now.getTime() - latestContract.createdAt.getTime()) / DAY_MS >= COOLDOWN_DAYS.CONTRACT_UNSIGNED &&
+      !(await wasRemindedRecently(booking.id, "CONTRACT_UNSIGNED"))
+    ) {
+      due.push({
+        bookingId: booking.id,
+        type: "CONTRACT_UNSIGNED",
+        recipientEmail: booking.client.email ?? undefined,
+        subject: `Please sign your rental agreement — ${booking.eventName ?? "your event"}`,
+        body: `Hi ${booking.client.name}, your rental contract is still awaiting your signature. Please sign at your earliest convenience so we can confirm your order.`,
+      });
+    }
+
+    // Invoice sent, unpaid, event within 7 days
+    const unpaidInvoice = booking.invoices.find((inv) => inv.status === "SENT");
+    if (
+      unpaidInvoice &&
+      daysUntilStart <= 7 &&
+      daysUntilStart >= 0 &&
+      !(await wasRemindedRecently(booking.id, "PAYMENT_DUE"))
+    ) {
+      due.push({
+        bookingId: booking.id,
+        type: "PAYMENT_DUE",
+        recipientEmail: booking.client.email ?? undefined,
+        subject: `Payment due soon — ${booking.eventName ?? "your event"}`,
+        body: `Hi ${booking.client.name}, your event is coming up and payment of $${unpaidInvoice.amountDue} is still outstanding. Please complete payment before the rental period begins.`,
+      });
+    }
+
+    // Delivery upcoming: within 2 days, not yet delivered
+    if (
+      !booking.deliveredAt &&
+      daysUntilStart <= 2 &&
+      daysUntilStart >= 0 &&
+      (booking.status === "CONTRACT_SIGNED" || booking.status === "PAID") &&
+      !(await wasRemindedRecently(booking.id, "DELIVERY_UPCOMING"))
+    ) {
+      due.push({
+        bookingId: booking.id,
+        type: "DELIVERY_UPCOMING",
+        subject: `Delivery due soon — ${booking.eventName ?? booking.client.name}`,
+        body: `Reminder: delivery/pickup for this booking is due within 2 days (event starts ${booking.startDate.toISOString().slice(0, 10)}).`,
+      });
+    }
+
+    // Return due: event end date passed, not yet returned
+    if (
+      booking.status === "DELIVERED" &&
+      daysSinceEnd >= 0 &&
+      !(await wasRemindedRecently(booking.id, "RETURN_DUE"))
+    ) {
+      due.push({
+        bookingId: booking.id,
+        type: "RETURN_DUE",
+        subject: `Return/pickup due — ${booking.eventName ?? booking.client.name}`,
+        body: `Reminder: this booking's rental period ended ${booking.endDate.toISOString().slice(0, 10)} and items haven't been marked returned yet.`,
+      });
+    }
+  }
+
+  return due;
+}
+
+export type RunResult = { bookingId: string; type: ReminderType; wasSent: boolean };
+
+/** Computes due reminders, sends/simulates each, and logs them to prevent re-firing within the cooldown. */
+export async function runReminders(): Promise<RunResult[]> {
+  const due = await computeDueReminders();
+  const results: RunResult[] = [];
+
+  for (const r of due) {
+    const wasSent = r.recipientEmail
+      ? await sendEmail({ to: r.recipientEmail, subject: r.subject, body: r.body })
+      : false; // internal (staff-facing) reminders have no recipient email to send to
+
+    await prisma.reminder.create({
+      data: {
+        bookingId: r.bookingId,
+        type: r.type,
+        recipientEmail: r.recipientEmail,
+        subject: r.subject,
+        body: r.body,
+        wasSent,
+      },
+    });
+
+    results.push({ bookingId: r.bookingId, type: r.type, wasSent });
+  }
+
+  return results;
+}

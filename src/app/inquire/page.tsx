@@ -1,0 +1,86 @@
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_ORG_ID } from "@/lib/org";
+import { toDateOnly } from "@/lib/availability";
+import { redirect } from "next/navigation";
+import { ClientBrandShell, BrandHeading, brandButtonClass, brandInputClass } from "@/components/client-brand";
+
+// Public-facing lead form meant to be linked from the Squarespace "Inquire"
+// page (Squarespace's own form webhooks are limited/third-party-dependent,
+// so this page lives on our own domain instead). It only captures the lead
+// as an INQUIRY booking with no items yet — staff pick items internally.
+async function submitInquiry(formData: FormData) {
+  "use server";
+
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const eventName = String(formData.get("eventName") ?? "").trim();
+  const venue = String(formData.get("venue") ?? "").trim();
+  const startRaw = String(formData.get("startDate") ?? "");
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!name || !email || !startRaw) {
+    redirect("/inquire?error=1");
+  }
+
+  const start = toDateOnly(startRaw);
+
+  const client = await prisma.client.create({
+    data: { organizationId: DEFAULT_ORG_ID, name, email, phone: phone || undefined },
+  });
+
+  await prisma.booking.create({
+    data: {
+      organizationId: DEFAULT_ORG_ID,
+      clientId: client.id,
+      eventName: eventName || undefined,
+      venue: venue || undefined,
+      startDate: start,
+      endDate: start,
+      status: "INQUIRY",
+      notes: notes || undefined,
+    },
+  });
+
+  redirect("/inquire/thanks");
+}
+
+export default async function InquirePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  return (
+    <ClientBrandShell>
+      <div className="space-y-2 text-center">
+        <BrandHeading>Request a Quote</BrandHeading>
+        <p className="text-sm text-brand-plum/70">
+          Tell us about your event and we&apos;ll follow up with availability and pricing.
+        </p>
+      </div>
+
+      {error && (
+        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Please fill in your name, email, and event date.
+        </div>
+      )}
+
+      <form action={submitInquiry} className="mt-8 space-y-3">
+        <input name="name" required placeholder="Your name" className={brandInputClass} />
+        <input name="email" type="email" required placeholder="Email" className={brandInputClass} />
+        <input name="phone" placeholder="Phone" className={brandInputClass} />
+        <input name="eventName" placeholder="Event type (e.g. Wedding)" className={brandInputClass} />
+        <input name="venue" placeholder="Venue / location" className={brandInputClass} />
+        <label className="block text-sm text-brand-plum/70">
+          Event date
+          <input name="startDate" type="date" required className={`mt-1 ${brandInputClass}`} />
+        </label>
+        <textarea name="notes" placeholder="Tell us more about your vision..." className={brandInputClass} rows={3} />
+        <button type="submit" className={`${brandButtonClass} w-full`}>
+          Send Inquiry
+        </button>
+      </form>
+    </ClientBrandShell>
+  );
+}

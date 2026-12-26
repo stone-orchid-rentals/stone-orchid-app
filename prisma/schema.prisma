@@ -1,0 +1,267 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// A rental business using this app. Kept even for single-tenant use so the
+// data model doesn't assume there's only ever one business.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  // Editable rental agreement template with {{placeholders}} (see
+  // src/lib/contract.ts). Null means "use the built-in default template".
+  contractTemplate String?
+
+  items            Item[]
+  clients          Client[]
+  bookings         Booking[]
+  bankTransactions BankTransaction[]
+}
+
+// A physical rentable thing (a specific orchid arrangement, a table, etc).
+// Quantity-tracked: "qtyTotal" units of this item exist, and a booking
+// reserves some number of them for a date range.
+model Item {
+  id             String   @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  name        String
+  description String?
+  category    String?
+  qtyTotal    Int      @default(1)
+  dailyRate   Decimal?
+  imageUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // More detail, for staff reference and insurance/replacement purposes.
+  dimensions      String?
+  material        String?
+  storageLocation String?
+  replacementCost Decimal?
+
+  // Maintenance tracking: flag an item out of rotation for cleaning/repair,
+  // and optionally alert when its available quantity runs low.
+  condition          ItemCondition @default(GOOD)
+  conditionNotes     String?
+  lowStockThreshold  Int?
+
+  bookingItems BookingItem[]
+
+  @@index([organizationId])
+}
+
+enum ItemCondition {
+  GOOD
+  NEEDS_CLEANING
+  NEEDS_REPAIR
+  RETIRED
+}
+
+model Client {
+  id             String   @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  name      String
+  email     String?
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+  notesLog ClientNote[]
+
+  @@index([organizationId])
+}
+
+// Free-form communication/history log entries for a client (replaces
+// HoneyBook's activity feed for now; not every message needs to live here).
+model ClientNote {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+}
+
+enum BookingStatus {
+  INQUIRY
+  CONTRACT_SENT
+  CONTRACT_SIGNED
+  PAID
+  DELIVERED
+  RETURNED
+  CANCELLED
+}
+
+// One event/rental order. Holds the date range that drives availability
+// checks for every item attached via BookingItem.
+model Booking {
+  id             String   @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
+
+  eventName  String?
+  startDate  DateTime // inclusive, date-only (stored at midnight UTC)
+  endDate    DateTime // inclusive, date-only
+  status     BookingStatus @default(INQUIRY)
+  venue      String?
+  notes      String?
+
+  deliveredAt   DateTime?
+  deliveryNotes String?
+  returnedAt    DateTime?
+  returnNotes   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items     BookingItem[]
+  contracts Contract[]
+  invoices  Invoice[]
+  reminders Reminder[]
+
+  @@index([organizationId])
+  @@index([startDate, endDate])
+}
+
+// Join table: how many units of an Item a Booking reserves. This is the
+// row that availability checks sum up against an item's qtyTotal.
+model BookingItem {
+  id        String  @id @default(cuid())
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      Item    @relation(fields: [itemId], references: [id])
+  quantity  Int     @default(1)
+
+  @@index([itemId])
+  @@index([bookingId])
+}
+
+enum ContractStatus {
+  DRAFT
+  SENT
+  SIGNED
+  VOID
+}
+
+// A contract generated for a booking. `content` is a snapshot of the
+// rendered agreement text at creation time, so later edits to the booking
+// don't retroactively change what the client already signed.
+model Contract {
+  id         String         @id @default(cuid())
+  bookingId  String
+  booking    Booking        @relation(fields: [bookingId], references: [id])
+  status     ContractStatus @default(DRAFT)
+  content    String
+  pdfUrl     String?
+  signedAt   DateTime?
+  signerName String?
+  signerIp   String?
+  createdAt  DateTime       @default(now())
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+// An invoice for a booking. `lineItems` is a snapshot taken at generation
+// time (quantity x daily rate x days, plus any manual fees), so later edits
+// to the booking or item rates don't change an invoice already sent.
+model Invoice {
+  id        String        @id @default(cuid())
+  bookingId String
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+  status    InvoiceStatus @default(DRAFT)
+
+  amountDue  Decimal
+  amountPaid Decimal @default(0)
+
+  stripeCheckoutSessionId String?
+  stripePaymentIntentId   String?
+
+  createdAt DateTime @default(now())
+  paidAt    DateTime?
+
+  lineItems        InvoiceLineItem[]
+  matchedBankTxns  BankTransaction[]
+}
+
+// A snapshot line item on an invoice (not linked back to Item/BookingItem
+// so a later rate change doesn't alter an invoice that's already out).
+model InvoiceLineItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int     @default(1)
+  unitAmount  Decimal
+}
+
+enum ReminderType {
+  CONTRACT_UNSIGNED
+  PAYMENT_DUE
+  DELIVERY_UPCOMING
+  RETURN_DUE
+}
+
+// A log of automated reminders sent (or simulated) for a booking, so the
+// same reminder isn't fired again every time the scheduler runs. `wasSent`
+// is false when no email provider is configured and the reminder was only
+// recorded/simulated rather than actually emailed.
+model Reminder {
+  id             String       @id @default(cuid())
+  bookingId      String
+  booking        Booking      @relation(fields: [bookingId], references: [id])
+  type           ReminderType
+  recipientEmail String?
+  subject        String
+  body           String
+  wasSent        Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  @@index([bookingId, type])
+}
+
+// A bank transaction imported from a CSV statement export, for matching
+// against invoices to reconcile payments received outside Stripe (checks,
+// Zelle, cash deposits). No live bank connection — the CSV is uploaded by
+// staff periodically. `matchedInvoiceId` is set once staff confirm a match.
+model BankTransaction {
+  id               String   @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id])
+  date             DateTime
+  description      String
+  amount           Decimal
+  importBatch      String
+  matchedInvoiceId String?
+  matchedInvoice   Invoice? @relation(fields: [matchedInvoiceId], references: [id])
+  createdAt        DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([matchedInvoiceId])
+}
