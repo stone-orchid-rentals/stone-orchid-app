@@ -1,12 +1,13 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { STRIPE_CONFIGURED } from "@/lib/stripe";
-import { simulatePayment } from "../../../bookings/[bookingId]/invoice-actions";
+import { simulatePayment, startInvoicePayment } from "../../../bookings/[bookingId]/invoice-actions";
 import { ClientBrandShell, BrandHeading, brandButtonClass, brandCardClass } from "@/components/client-brand";
 
-// Client-facing payment page. Real Stripe Checkout is used instead whenever
-// STRIPE_SECRET_KEY is configured (see startInvoicePayment); this page only
-// renders as the no-keys-available stand-in for testing the flow now.
+// Client-facing payment page. With STRIPE_SECRET_KEY configured, the "Pay"
+// button here creates a real Stripe Checkout session and sends the client
+// there; this page itself always stays reachable (and un-authenticated) so
+// an emailed link never strands a client at the staff login gate.
 export default async function PayInvoicePage({
   params,
 }: {
@@ -18,10 +19,6 @@ export default async function PayInvoicePage({
     include: { lineItems: true, booking: { include: { client: true } } },
   });
   if (!invoice) notFound();
-
-  if (STRIPE_CONFIGURED) {
-    redirect(`/invoices/${invoiceId}`);
-  }
 
   if (invoice.status === "PAID") {
     return (
@@ -64,16 +61,26 @@ export default async function PayInvoicePage({
         </div>
       </div>
 
-      <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-        Stripe test keys aren&apos;t configured in this environment, so this is a stand-in for the real Stripe
-        Checkout page. Clicking below simulates a successful test payment the same way a real Stripe webhook would.
-      </div>
+      {STRIPE_CONFIGURED ? (
+        <form action={startInvoicePayment.bind(null, invoice.id)} className="mt-6">
+          <button type="submit" className={`${brandButtonClass} w-full`}>
+            Pay ${balance.toFixed(2)}
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            Stripe test keys aren&apos;t configured in this environment, so this is a stand-in for the real Stripe
+            Checkout page. Clicking below simulates a successful test payment the same way a real Stripe webhook would.
+          </div>
 
-      <form action={simulatePayment.bind(null, invoice.id)} className="mt-6">
-        <button type="submit" className={`${brandButtonClass} w-full`}>
-          Simulate Successful Payment
-        </button>
-      </form>
+          <form action={simulatePayment.bind(null, invoice.id)} className="mt-6">
+            <button type="submit" className={`${brandButtonClass} w-full`}>
+              Simulate Successful Payment
+            </button>
+          </form>
+        </>
+      )}
     </ClientBrandShell>
   );
 }

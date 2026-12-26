@@ -6,7 +6,7 @@ import { stripe, STRIPE_CONFIGURED } from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, brandedEmailHtml } from "@/lib/email";
 
 export async function generateInvoice(bookingId: string) {
   const booking = await prisma.booking.findUniqueOrThrow({
@@ -40,10 +40,24 @@ export async function sendInvoice(invoiceId: string) {
     const hdrs = await headers();
     const origin = hdrs.get("origin") ?? `http://${hdrs.get("host")}`;
     const balance = Number(invoice.amountDue) - Number(invoice.amountPaid);
+    const payUrl = `${origin}/invoices/${invoiceId}/pay`;
+    const eventLabel = invoice.booking.eventName ?? "your rental";
+
     await sendEmail({
       to: invoice.booking.client.email,
-      subject: `Invoice — ${invoice.booking.eventName ?? "Stone Orchid Rentals"}`,
-      body: `Hi ${invoice.booking.client.name},\n\n$${balance.toFixed(2)} is due for your booking. Pay here:\n${origin}/invoices/${invoiceId}/pay\n\nThanks,\nStone Orchid Rentals`,
+      subject: `Your invoice for ${eventLabel} — Stone Orchid Rentals`,
+      body: `Hi ${invoice.booking.client.name},\n\nYour balance of $${balance.toFixed(2)} for ${eventLabel} is ready. You can review and pay it here:\n${payUrl}\n\nQuestions? Just reply to this email.\n\nThank you,\nStone Orchid Rentals`,
+      html: brandedEmailHtml({
+        heading: "Your invoice is ready",
+        bodyHtml: `
+          <p>Hi ${invoice.booking.client.name},</p>
+          <p>Here's the invoice for <strong>${eventLabel}</strong>.</p>
+          <p style="font-size:24px;color:${"#361722"};margin:20px 0;"><strong>$${balance.toFixed(2)}</strong> due</p>
+          <p>Questions about anything on it? Just reply to this email — we're happy to help.</p>
+        `,
+        ctaLabel: "Review & pay invoice",
+        ctaUrl: payUrl,
+      }),
     });
   }
 
@@ -93,10 +107,35 @@ export async function applyInvoicePayment(invoiceId: string, amount: number) {
       status: isPaidInFull ? "PAID" : "PARTIALLY_PAID",
       paidAt: isPaidInFull ? new Date() : existing.paidAt,
     },
+    include: { booking: { include: { client: true } } },
   });
 
   if (isPaidInFull) {
     await prisma.booking.update({ where: { id: invoice.bookingId }, data: { status: "PAID" } });
+  }
+
+  if (invoice.booking.client.email) {
+    const eventLabel = invoice.booking.eventName ?? "your rental";
+    const remaining = Number(invoice.amountDue) - newAmountPaid;
+    await sendEmail({
+      to: invoice.booking.client.email,
+      subject: `Payment received — ${eventLabel}`,
+      body: isPaidInFull
+        ? `Hi ${invoice.booking.client.name},\n\nWe've received your payment of $${amount.toFixed(2)} for ${eventLabel}. Your invoice is now paid in full — thank you!\n\nStone Orchid Rentals`
+        : `Hi ${invoice.booking.client.name},\n\nWe've received your payment of $${amount.toFixed(2)} for ${eventLabel}. Remaining balance: $${remaining.toFixed(2)}.\n\nStone Orchid Rentals`,
+      html: brandedEmailHtml({
+        heading: isPaidInFull ? "Payment received — thank you!" : "Payment received",
+        bodyHtml: `
+          <p>Hi ${invoice.booking.client.name},</p>
+          <p>We've received your payment of <strong>$${amount.toFixed(2)}</strong> for ${eventLabel}.</p>
+          ${
+            isPaidInFull
+              ? `<p>Your invoice is now <strong>paid in full</strong>. We can't wait to help make your event beautiful!</p>`
+              : `<p>Remaining balance: <strong>$${remaining.toFixed(2)}</strong>.</p>`
+          }
+        `,
+      }),
+    });
   }
 }
 
@@ -160,16 +199,9 @@ export async function startInvoicePayment(invoiceId: string) {
 /** Stand-in for the Stripe webhook when no real Stripe account is wired up. Pays off the remaining balance. */
 export async function simulatePayment(invoiceId: string) {
   const existing = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
+  const balance = Number(existing.amountDue) - Number(existing.amountPaid);
 
-  const invoice = await prisma.invoice.update({
-    where: { id: invoiceId },
-    data: { status: "PAID", amountPaid: existing.amountDue, paidAt: new Date() },
-  });
-
-  await prisma.booking.update({
-    where: { id: invoice.bookingId },
-    data: { status: "PAID" },
-  });
+  await applyInvoicePayment(invoiceId, balance);
 
   redirect(`/invoices/${invoiceId}`);
 }
