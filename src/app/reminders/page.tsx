@@ -18,10 +18,11 @@ export default async function RemindersPage() {
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-3xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Reminders</h1>
-        <Link href="/" className="text-sm text-gray-500 hover:underline">
+    <main className="mx-auto max-w-3xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-2xl font-semibold">Reminders</h1>
+        <Link href="/" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← Home
         </Link>
       </div>
@@ -34,31 +35,34 @@ export default async function RemindersPage() {
       </p>
 
       {!EMAIL_CONFIGURED && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 shadow-sm">
           No email provider is configured (<code className="font-mono">RESEND_API_KEY</code> is unset), so
           reminders are recorded here but not actually emailed. Set that env var to send real emails via Resend.
         </div>
       )}
 
       <form action={runRemindersNow}>
-        <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-white">
+        <button
+          type="submit"
+          className="rounded-full bg-brand-plum px-4 py-2 text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+        >
           Run reminders now
         </button>
       </form>
 
       <div>
-        <h2 className="mb-2 font-medium">Recent reminders</h2>
-        <ul className="divide-y rounded-lg border">
-          {reminders.length === 0 && <li className="p-3 text-gray-500 text-sm">None yet.</li>}
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Recent reminders</h2>
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
+          {reminders.length === 0 && <li className="p-3 text-sm text-gray-500">None yet.</li>}
           {reminders.map((r) => (
-            <li key={r.id} className="p-3 text-sm">
+            <li key={r.id} className="p-3 text-sm transition-colors hover:bg-brand-blush/20">
               <div className="flex items-center justify-between">
-                <Link href={`/bookings/${r.bookingId}`} className="hover:underline">
+                <Link href={`/bookings/${r.bookingId}`} className="text-brand-plum hover:underline">
                   {r.booking.eventName || r.booking.client.name}
                 </Link>
                 <span className="flex items-center gap-2">
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium">{r.type}</span>
-                  <span className={`rounded px-2 py-0.5 text-xs font-medium ${r.wasSent ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                  <span className="rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum">{r.type}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.wasSent ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>
                     {r.wasSent ? "emailed" : "simulated"}
                   </span>
                 </span>

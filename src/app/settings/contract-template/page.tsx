@@ -14,10 +14,11 @@ export default async function ContractTemplatePage() {
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-2xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Contract template</h1>
-        <Link href="/" className="text-sm text-gray-500 hover:underline">
+    <main className="mx-auto max-w-2xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-2xl font-semibold">Contract template</h1>
+        <Link href="/" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← Home
         </Link>
       </div>
@@ -35,10 +36,13 @@ export default async function ContractTemplatePage() {
           name="template"
           defaultValue={org.contractTemplate ?? DEFAULT_CONTRACT_TEMPLATE}
           rows={20}
-          className="w-full rounded border p-3 font-mono text-sm"
+          className="app-card w-full p-3 font-mono text-sm focus:border-brand-gold focus:outline-none"
         />
         <div className="flex gap-2">
-          <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm text-white">
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
             Save template
           </button>
         </div>

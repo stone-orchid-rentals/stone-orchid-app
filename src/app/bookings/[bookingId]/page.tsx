@@ -31,18 +31,19 @@ export default async function BookingDetailPage({
   return (
     <>
       <StaffNav />
-      <main className="mx-auto max-w-2xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{booking.eventName || "Booking"}</h1>
-        <Link href="/bookings" className="text-sm text-gray-500 hover:underline">
+      <main className="mx-auto max-w-2xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-2xl font-semibold">{booking.eventName || "Booking"}</h1>
+        <Link href="/bookings" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← All bookings
         </Link>
       </div>
 
-      <div className="rounded-lg border p-4 space-y-1 text-sm">
+      <div className="app-card space-y-1.5 p-5 text-sm">
         <p>
           <span className="text-gray-500">Client:</span>{" "}
-          <Link href={`/clients/${booking.client.id}`} className="hover:underline">
+          <Link href={`/clients/${booking.client.id}`} className="font-medium text-brand-plum hover:underline">
             {booking.client.name}
           </Link>{" "}
           {booking.client.email && <span className="text-gray-400">({booking.client.email})</span>}
@@ -58,15 +59,17 @@ export default async function BookingDetailPage({
         )}
         <p>
           <span className="text-gray-500">Status:</span>{" "}
-          <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium">{booking.status}</span>
+          <span className="rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum shadow-sm">
+            {booking.status}
+          </span>
         </p>
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Items</h2>
-        <ul className="divide-y rounded-lg border">
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Items</h2>
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {booking.items.map((bi) => (
-            <li key={bi.id} className="p-3 flex justify-between text-sm">
+            <li key={bi.id} className="flex justify-between p-3 text-sm">
               <span>{bi.item.name}</span>
               <span className="text-gray-500">x{bi.quantity}</span>
             </li>
@@ -76,23 +79,28 @@ export default async function BookingDetailPage({
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-medium">Contract</h2>
+          <h2 className="font-brand-heading font-medium text-brand-plum">Contract</h2>
           {contracts.length === 0 && (
             <form action={generateContract.bind(null, booking.id)}>
-              <button type="submit" className="rounded-lg bg-brand-plum px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded-full bg-brand-plum px-3.5 py-1.5 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+              >
                 Generate contract
               </button>
             </form>
           )}
         </div>
         {contracts.length === 0 && <p className="text-sm text-gray-500">No contract yet.</p>}
-        <ul className="divide-y rounded-lg border">
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {contracts.map((c) => (
-            <li key={c.id} className="p-3 flex justify-between text-sm">
-              <Link href={`/contracts/${c.id}`} className="hover:underline">
+            <li key={c.id} className="flex justify-between p-3 text-sm">
+              <Link href={`/contracts/${c.id}`} className="text-brand-plum hover:underline">
                 Contract created {c.createdAt.toISOString().slice(0, 10)}
               </Link>
-              <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium">{c.status}</span>
+              <span className="rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum">
+                {c.status}
+              </span>
             </li>
           ))}
         </ul>
@@ -100,30 +108,35 @@ export default async function BookingDetailPage({
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-medium">Invoice</h2>
+          <h2 className="font-brand-heading font-medium text-brand-plum">Invoice</h2>
           {invoices.length === 0 && (
             <form action={generateInvoice.bind(null, booking.id)}>
-              <button type="submit" className="rounded-lg bg-brand-plum px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded-full bg-brand-plum px-3.5 py-1.5 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+              >
                 Generate invoice
               </button>
             </form>
           )}
         </div>
         {invoices.length === 0 && <p className="text-sm text-gray-500">No invoice yet.</p>}
-        <ul className="divide-y rounded-lg border">
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {invoices.map((inv) => (
-            <li key={inv.id} className="p-3 flex justify-between text-sm">
-              <Link href={`/invoices/${inv.id}`} className="hover:underline">
+            <li key={inv.id} className="flex justify-between p-3 text-sm">
+              <Link href={`/invoices/${inv.id}`} className="text-brand-plum hover:underline">
                 ${Number(inv.amountDue).toFixed(2)} invoice
               </Link>
-              <span className="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium">{inv.status}</span>
+              <span className="rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum">
+                {inv.status}
+              </span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="rounded-lg border p-4 space-y-3">
-        <h2 className="font-medium">Delivery &amp; return</h2>
+      <div className="app-card space-y-3 p-5">
+        <h2 className="font-brand-heading font-medium text-brand-plum">Delivery &amp; return</h2>
 
         {booking.deliveredAt ? (
           <p className="text-sm">
@@ -136,10 +149,13 @@ export default async function BookingDetailPage({
               <textarea
                 name="deliveryNotes"
                 placeholder="Delivery notes (optional)"
-                className="w-full rounded border p-2 text-sm"
+                className="w-full rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
                 rows={2}
               />
-              <button type="submit" className="rounded-lg bg-brand-plum px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded-full bg-brand-plum px-3.5 py-1.5 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+              >
                 Mark delivered
               </button>
             </form>
@@ -157,10 +173,13 @@ export default async function BookingDetailPage({
               <textarea
                 name="returnNotes"
                 placeholder="Return/condition notes (optional, e.g. damage)"
-                className="w-full rounded border p-2 text-sm"
+                className="w-full rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
                 rows={2}
               />
-              <button type="submit" className="rounded-lg bg-brand-plum px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded-full bg-brand-plum px-3.5 py-1.5 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+              >
                 Mark returned
               </button>
             </form>

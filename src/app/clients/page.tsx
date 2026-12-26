@@ -36,10 +36,11 @@ export default async function ClientsPage({
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-3xl p-8 space-y-6">
-      <div>
-        <h1 className="font-brand-heading text-3xl font-semibold text-brand-plum">Clients</h1>
-        <p className="text-sm text-gray-500">{clients.length} total</p>
+    <main className="mx-auto max-w-3xl space-y-6 p-8">
+      <div className="app-gradient-plum relative overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-3xl font-semibold">Clients</h1>
+        <p className="relative text-sm text-white/70">{clients.length} total</p>
       </div>
 
       <form className="flex gap-2">
@@ -48,14 +49,17 @@ export default async function ClientsPage({
           name="q"
           defaultValue={query}
           placeholder="Search by name, email, or phone"
-          className="flex-1 rounded-lg border border-brand-plum/20 p-2 text-sm focus:border-brand-plum/50 focus:outline-none"
+          className="flex-1 rounded-lg border border-brand-plum/20 bg-white p-2 text-sm shadow-sm focus:border-brand-gold focus:outline-none"
         />
-        <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm text-white hover:bg-brand-plum-light">
+        <button
+          type="submit"
+          className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+        >
           Search
         </button>
       </form>
 
-      <ul className="divide-y divide-brand-plum/10 rounded-xl border border-brand-plum/10 bg-white">
+      <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
         {clients.length === 0 && <li className="p-4 text-sm text-gray-500">No clients found.</li>}
         {clients.map((c) => {
           const lastBooking = c.bookings[0];

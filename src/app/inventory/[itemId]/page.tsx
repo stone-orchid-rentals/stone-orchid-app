@@ -41,31 +41,36 @@ export default async function ItemAvailabilityPage({
   return (
     <>
       <StaffNav />
-      <main className="mx-auto max-w-4xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <main className="mx-auto max-w-4xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <div className="relative flex items-center gap-4">
           {item.imageUrl && (
-            <img src={item.imageUrl} alt={item.name} className="h-16 w-16 rounded-lg object-cover" />
+            <img
+              src={item.imageUrl}
+              alt={item.name}
+              className="h-16 w-16 rounded-lg object-cover shadow-md ring-2 ring-white/20"
+            />
           )}
           <div>
-            <h1 className="text-2xl font-semibold">{item.name}</h1>
-            <p className="text-gray-500">
+            <h1 className="font-brand-heading text-2xl font-semibold">{item.name}</h1>
+            <p className="text-white/70">
               {item.qtyTotal} owned · {item.dailyRate ? `$${item.dailyRate}/day` : "no rate set"}
             </p>
           </div>
         </div>
-        <div className="flex gap-3">
-          <Link href={`/inventory/${item.id}/edit`} className="text-sm text-gray-500 hover:underline">
+        <div className="relative flex gap-3">
+          <Link href={`/inventory/${item.id}/edit`} className="text-sm text-white/70 transition-colors hover:text-white">
             Edit
           </Link>
-          <Link href="/inventory" className="text-sm text-gray-500 hover:underline">
+          <Link href="/inventory" className="text-sm text-white/70 transition-colors hover:text-white">
             ← Inventory
           </Link>
         </div>
       </div>
 
       {(item.description || item.dimensions || item.material || item.storageLocation || item.replacementCost || item.conditionNotes) && (
-        <div className="grid gap-x-6 gap-y-1 rounded-lg border p-4 text-sm sm:grid-cols-2">
+        <div className="app-card grid gap-x-6 gap-y-1 p-4 text-sm sm:grid-cols-2">
           {item.description && <p className="sm:col-span-2 text-gray-700">{item.description}</p>}
           {item.dimensions && <p><span className="text-gray-500">Dimensions:</span> {item.dimensions}</p>}
           {item.material && <p><span className="text-gray-500">Material:</span> {item.material}</p>}
@@ -87,8 +92,8 @@ export default async function ItemAvailabilityPage({
 
       <div className="grid gap-6 sm:grid-cols-2">
         {[...months.entries()].map(([key, month]) => (
-          <div key={key} className="rounded-lg border p-4">
-            <h2 className="mb-2 font-medium">{month.label}</h2>
+          <div key={key} className="app-card p-4">
+            <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">{month.label}</h2>
             <div className="grid grid-cols-7 gap-1 text-center text-xs">
               {month.days.map((d) => {
                 const full = d.available <= 0;
@@ -120,7 +125,10 @@ export default async function ItemAvailabilityPage({
         <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-red-100 inline-block" /> Fully booked</span>
       </div>
 
-      <Link href={`/book?itemId=${item.id}`} className="inline-block rounded-lg bg-brand-plum px-4 py-2 text-white">
+      <Link
+        href={`/book?itemId=${item.id}`}
+        className="inline-block rounded-full bg-brand-plum px-5 py-2.5 text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+      >
         Book this item
       </Link>
       </main>

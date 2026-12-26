@@ -37,50 +37,71 @@ export default async function ClientDetailPage({
   return (
     <>
       <StaffNav />
-      <main className="mx-auto max-w-2xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{client.name}</h1>
-        <Link href="/clients" className="text-sm text-gray-500 hover:underline">
+      <main className="mx-auto max-w-2xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-2xl font-semibold">{client.name}</h1>
+        <Link href="/clients" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← All clients
         </Link>
       </div>
 
-      <details className="rounded-lg border p-4 text-sm">
-        <summary className="cursor-pointer font-medium">
+      <details className="app-card p-4 text-sm">
+        <summary className="cursor-pointer font-medium text-brand-plum">
           Contact info {client.email ? `· ${client.email}` : ""} {client.phone ? `· ${client.phone}` : ""}
         </summary>
         <form action={updateClientInfo.bind(null, client.id)} className="mt-3 space-y-2">
-          <input name="name" defaultValue={client.name} placeholder="Name" className="w-full rounded border p-2" />
-          <input name="email" defaultValue={client.email ?? ""} placeholder="Email" className="w-full rounded border p-2" />
-          <input name="phone" defaultValue={client.phone ?? ""} placeholder="Phone" className="w-full rounded border p-2" />
-          <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-white">
+          <input
+            name="name"
+            defaultValue={client.name}
+            placeholder="Name"
+            className="w-full rounded-lg border border-brand-plum/15 p-2 focus:border-brand-gold focus:outline-none"
+          />
+          <input
+            name="email"
+            defaultValue={client.email ?? ""}
+            placeholder="Email"
+            className="w-full rounded-lg border border-brand-plum/15 p-2 focus:border-brand-gold focus:outline-none"
+          />
+          <input
+            name="phone"
+            defaultValue={client.phone ?? ""}
+            placeholder="Phone"
+            className="w-full rounded-lg border border-brand-plum/15 p-2 focus:border-brand-gold focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
             Save contact info
           </button>
         </form>
       </details>
 
       <div className="grid grid-cols-3 gap-3 text-center">
-        <div className="rounded-lg border p-3">
-          <div className="text-xl font-semibold">{client.bookings.length}</div>
-          <div className="text-xs text-gray-500">Bookings</div>
+        <div className="app-card app-card-hover p-4">
+          <div className="font-brand-heading text-xl font-semibold text-brand-plum">{client.bookings.length}</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-brand-gold">Bookings</div>
         </div>
-        <div className="rounded-lg border p-3">
-          <div className="text-xl font-semibold">${lifetimeValue.toFixed(2)}</div>
-          <div className="text-xs text-gray-500">Lifetime value</div>
+        <div className="app-card app-card-hover p-4">
+          <div className="font-brand-heading text-xl font-semibold text-brand-plum">${lifetimeValue.toFixed(2)}</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-brand-gold">Lifetime value</div>
         </div>
-        <div className="rounded-lg border p-3">
-          <div className="text-xl font-semibold">{lastBooking?.startDate.toISOString().slice(0, 10) ?? "—"}</div>
-          <div className="text-xs text-gray-500">Last event</div>
+        <div className="app-card app-card-hover p-4">
+          <div className="font-brand-heading text-xl font-semibold text-brand-plum">
+            {lastBooking?.startDate.toISOString().slice(0, 10) ?? "—"}
+          </div>
+          <div className="text-xs font-medium uppercase tracking-wide text-brand-gold">Last event</div>
         </div>
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Booking history</h2>
-        <ul className="divide-y rounded-lg border">
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Booking history</h2>
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {client.bookings.length === 0 && <li className="p-3 text-sm text-gray-500">No bookings yet.</li>}
           {client.bookings.map((b) => (
-            <li key={b.id} className="p-3 flex justify-between text-sm">
-              <Link href={`/bookings/${b.id}`} className="hover:underline">
+            <li key={b.id} className="flex justify-between p-3 text-sm">
+              <Link href={`/bookings/${b.id}`} className="text-brand-plum hover:underline">
                 {b.eventName || "Booking"}
               </Link>
               <span className="text-gray-500">
@@ -92,21 +113,24 @@ export default async function ClientDetailPage({
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Notes</h2>
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Notes</h2>
         <form action={addClientNote.bind(null, client.id)} className="mb-3 flex gap-2">
           <input
             name="body"
             placeholder="Add a note (call, email, preference, etc.)"
-            className="flex-1 rounded border p-2 text-sm"
+            className="flex-1 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
           />
-          <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm text-white">
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
             Add
           </button>
         </form>
         <ul className="space-y-2">
           {client.notesLog.length === 0 && <li className="text-sm text-gray-500">No notes yet.</li>}
           {client.notesLog.map((n) => (
-            <li key={n.id} className="rounded-lg border p-3 text-sm">
+            <li key={n.id} className="app-card p-3 text-sm">
               <p>{n.body}</p>
               <p className="mt-1 text-xs text-gray-400">{n.createdAt.toISOString().slice(0, 19).replace("T", " ")}</p>
             </li>
@@ -115,21 +139,23 @@ export default async function ClientDetailPage({
       </div>
 
       {otherClients.length > 0 && (
-        <details className="rounded-lg border p-4 text-sm">
-          <summary className="cursor-pointer font-medium">Merge a duplicate client into this one</summary>
+        <details className="app-card p-4 text-sm">
+          <summary className="cursor-pointer font-medium text-brand-plum">
+            Merge a duplicate client into this one
+          </summary>
           <p className="mt-2 text-xs text-gray-500">
             Moves the other client&apos;s bookings and notes onto {client.name}, then deletes the duplicate record.
             This can&apos;t be undone.
           </p>
           <form action={mergeClient.bind(null, client.id)} className="mt-3 flex gap-2">
-            <select name="sourceClientId" className="flex-1 rounded border p-2">
+            <select name="sourceClientId" className="flex-1 rounded-lg border border-brand-plum/15 p-2">
               {otherClients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} {c.email ? `(${c.email})` : ""}
                 </option>
               ))}
             </select>
-            <button type="submit" className="rounded-lg border border-red-300 px-4 py-2 text-red-700">
+            <button type="submit" className="rounded-full border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50">
               Merge into {client.name}
             </button>
           </form>

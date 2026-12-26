@@ -17,17 +17,18 @@ export default async function BookPage({
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-2xl p-8 space-y-6">
-      <div>
-        <h1 className="font-brand-heading text-3xl font-semibold text-brand-plum">New booking request</h1>
+    <main className="mx-auto max-w-2xl space-y-6 p-8">
+      <div className="app-gradient-plum relative overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-3xl font-semibold">New booking request</h1>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>
+        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700 shadow-sm">{error}</div>
       )}
 
       <form action={createBookingAndRedirect} className="space-y-5">
-        <fieldset className="space-y-3 rounded-xl border border-brand-plum/10 bg-white p-4">
+        <fieldset className="app-card space-y-3 p-4">
           <legend className="px-1 text-sm font-medium text-brand-plum">Client</legend>
           <input
             name="clientName"
@@ -48,7 +49,7 @@ export default async function BookPage({
           />
         </fieldset>
 
-        <fieldset className="space-y-3 rounded-xl border border-brand-plum/10 bg-white p-4">
+        <fieldset className="space-y-3 app-card p-4">
           <legend className="px-1 text-sm font-medium text-brand-plum">Event</legend>
           <input
             name="eventName"
@@ -82,7 +83,7 @@ export default async function BookPage({
           </div>
         </fieldset>
 
-        <fieldset className="space-y-2 rounded-xl border border-brand-plum/10 bg-white p-4">
+        <fieldset className="space-y-2 app-card p-4">
           <legend className="px-1 text-sm font-medium text-brand-plum">Items</legend>
           <p className="text-xs text-gray-500">Enter a quantity for each item you want to request.</p>
           <div className="divide-y divide-brand-plum/10">
@@ -104,7 +105,7 @@ export default async function BookPage({
           </div>
         </fieldset>
 
-        <button type="submit" className="rounded-full bg-brand-plum px-6 py-2.5 text-white hover:bg-brand-plum-light">
+        <button type="submit" className="rounded-full bg-brand-plum px-6 py-2.5 text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg">
           Submit booking request
         </button>
       </form>

@@ -30,10 +30,11 @@ export default async function BankPage({
   return (
     <>
       <StaffNav />
-    <main className="mx-auto max-w-4xl p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Bank reconciliation</h1>
-        <Link href="/" className="text-sm text-gray-500 hover:underline">
+    <main className="mx-auto max-w-4xl space-y-6 p-8">
+      <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-2xl font-semibold">Bank reconciliation</h1>
+        <Link href="/" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← Home
         </Link>
       </div>
@@ -44,36 +45,39 @@ export default async function BankPage({
       </p>
 
       {success && (
-        <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+        <div className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-800 shadow-sm">
           Imported {imported} transaction(s).
         </div>
       )}
       {error === "no-file" && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">Please choose a CSV file.</div>
+        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700 shadow-sm">Please choose a CSV file.</div>
       )}
       {error === "empty" && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">That CSV had no data rows.</div>
+        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700 shadow-sm">That CSV had no data rows.</div>
       )}
       {error === "columns" && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700 shadow-sm">
           Couldn&apos;t find date/amount columns in that CSV. Most bank exports include headers like "Date" and
           "Amount" — check the file has those.
         </div>
       )}
 
-      <form action={importBankCsv} className="flex items-center gap-2 rounded-lg border p-4">
+      <form action={importBankCsv} className="app-card flex items-center gap-2 p-4">
         <input name="file" type="file" accept=".csv,text/csv" required className="text-sm" />
-        <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm text-white">
+        <button
+          type="submit"
+          className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+        >
           Import bank CSV
         </button>
       </form>
 
       <div>
-        <h2 className="mb-2 font-medium">Unmatched transactions ({unmatched.length})</h2>
-        <ul className="divide-y rounded-lg border">
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Unmatched transactions ({unmatched.length})</h2>
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {unmatched.length === 0 && <li className="p-3 text-sm text-gray-500">Nothing to reconcile.</li>}
           {unmatched.map((txn) => (
-            <li key={txn.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+            <li key={txn.id} className="flex items-center justify-between gap-3 p-3 text-sm transition-colors hover:bg-brand-blush/20">
               <div>
                 <p>{txn.description || "(no description)"}</p>
                 <p className="text-xs text-gray-500">
@@ -82,7 +86,7 @@ export default async function BankPage({
               </div>
               <div className="flex items-center gap-2">
                 <form action={matchTransaction.bind(null, txn.id)} className="flex items-center gap-2">
-                  <select name="invoiceId" required className="rounded border p-1.5 text-xs">
+                  <select name="invoiceId" required className="rounded-lg border border-brand-plum/15 p-1.5 text-xs">
                     <option value="">Match to invoice…</option>
                     {openInvoices.map((inv) => (
                       <option key={inv.id} value={inv.id}>
@@ -90,7 +94,7 @@ export default async function BankPage({
                       </option>
                     ))}
                   </select>
-                  <button type="submit" className="rounded border px-2 py-1 text-xs">
+                  <button type="submit" className="rounded-full border border-brand-plum/20 px-2.5 py-1 text-xs text-brand-plum hover:bg-brand-blush/40">
                     Match
                   </button>
                 </form>
@@ -106,11 +110,11 @@ export default async function BankPage({
       </div>
 
       <div>
-        <h2 className="mb-2 font-medium">Matched transactions ({matched.length})</h2>
-        <ul className="divide-y rounded-lg border">
+        <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Matched transactions ({matched.length})</h2>
+        <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {matched.length === 0 && <li className="p-3 text-sm text-gray-500">None yet.</li>}
           {matched.map((txn) => (
-            <li key={txn.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+            <li key={txn.id} className="flex items-center justify-between gap-3 p-3 text-sm transition-colors hover:bg-brand-blush/20">
               <div>
                 <p>{txn.description || "(no description)"}</p>
                 <p className="text-xs text-gray-500">
