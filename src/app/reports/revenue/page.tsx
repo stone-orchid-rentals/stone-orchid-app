@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
@@ -47,9 +48,11 @@ export default async function RevenueReportPage() {
           <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
           <h1 className="relative font-brand-heading text-2xl font-semibold">Revenue &amp; tax summary</h1>
           <p className="relative text-sm text-white/70">
-            Cash collected by month, from paid invoices. This is not a full P&amp;L — it doesn&apos;t account for
-            expenses, only revenue and tax actually collected.
+            Cash collected by month, from paid invoices.
           </p>
+          <Link href="/reports/pnl" className="relative mt-2 inline-block text-sm text-white/70 underline hover:text-white">
+            View full Profit &amp; Loss →
+          </Link>
         </div>
 
         <div className="grid grid-cols-3 gap-4">

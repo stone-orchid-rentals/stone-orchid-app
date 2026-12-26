@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/calendar", label: "Calendar" },
   { href: "/reports/items", label: "Reports" },
+  { href: "/expenses", label: "Expenses" },
   { href: "/reminders", label: "Reminders" },
   { href: "/clients", label: "Clients" },
   { href: "/bank", label: "Bank" },

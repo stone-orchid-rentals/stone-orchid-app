@@ -33,6 +33,23 @@ model Organization {
   bookings         Booking[]
   bankTransactions BankTransaction[]
   proposals        Proposal[]
+  expenses         Expense[]
+}
+
+// A business expense (supplies, repairs, storage rent, etc), tracked so
+// revenue reports can show real profit, not just cash collected.
+model Expense {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  date        DateTime
+  category    String
+  description String?
+  amount      Decimal
+  createdAt   DateTime @default(now())
+
+  @@index([organizationId])
 }
 
 // A physical rentable thing (a specific orchid arrangement, a table, etc).
