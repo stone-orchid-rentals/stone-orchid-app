@@ -1,2 +1,5 @@
 [functions]
   included_files = ["src/generated/prisma/*.node"]
+
+[functions."___netlify-server-handler"]
+  included_files = ["src/generated/prisma/*.node"]
