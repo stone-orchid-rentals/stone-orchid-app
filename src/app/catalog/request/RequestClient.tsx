@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { submitCatalogRequest } from "./actions";
+import { brandButtonClass, brandInputClass } from "@/components/client-brand";
+
+type ItemInfo = { id: string; name: string; dailyRate: string | null };
+const CART_KEY = "stoneOrchidCart";
+
+export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boolean }) {
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CART_KEY);
+      setCart(raw ? JSON.parse(raw) : {});
+    } catch {
+      setCart({});
+    }
+    setLoaded(true);
+  }, []);
+
+  function setQty(itemId: string, qty: number) {
+    setCart((prev) => {
+      const next = { ...prev };
+      if (qty <= 0) delete next[itemId];
+      else next[itemId] = qty;
+      window.localStorage.setItem(CART_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const rows = Object.entries(cart)
+    .map(([itemId, quantity]) => ({ item: itemById.get(itemId), quantity }))
+    .filter((r) => r.item);
+
+  if (!loaded) return null;
+
+  return (
+    <>
+      <div className="space-y-2 text-center">
+        <h1 className="font-brand-heading text-3xl font-semibold text-brand-plum sm:text-4xl">Your Request</h1>
+        <p className="text-sm text-brand-plum/70">Review your selections, then tell us about your event.</p>
+      </div>
+
+      {error && (
+        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Please fill in your name, email, and event date.
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <p className="mt-8 text-center text-sm text-brand-plum/60">
+          You haven&apos;t selected any items yet.{" "}
+          <Link href="/catalog" className="underline hover:text-brand-plum">
+            Browse the collection
+          </Link>
+          .
+        </p>
+      ) : (
+        <div className="mt-8 space-y-2">
+          {rows.map(({ item, quantity }) => (
+            <div
+              key={item!.id}
+              className="flex items-center justify-between rounded-xl border border-brand-plum/10 bg-brand-cream/60 p-3"
+            >
+              <div>
+                <div className="text-sm font-medium text-brand-plum">{item!.name}</div>
+                {item!.dailyRate && <div className="text-xs text-brand-plum/60">${item!.dailyRate}/day</div>}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQty(item!.id, quantity - 1)}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-plum/20 text-brand-plum hover:bg-white"
+                >
+                  −
+                </button>
+                <span className="w-5 text-center text-sm">{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty(item!.id, quantity + 1)}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-brand-plum/20 text-brand-plum hover:bg-white"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQty(item!.id, 0)}
+                  className="ml-2 text-xs text-brand-plum/50 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <form
+        action={submitCatalogRequest}
+        onSubmit={() => window.localStorage.removeItem(CART_KEY)}
+        className="mt-8 space-y-3"
+      >
+        <input type="hidden" name="cartJson" value={JSON.stringify(rows.map((r) => ({ itemId: r.item!.id, quantity: r.quantity })))} />
+        <input name="name" required placeholder="Your name" className={brandInputClass} />
+        <input name="email" type="email" required placeholder="Email" className={brandInputClass} />
+        <input name="phone" placeholder="Phone" className={brandInputClass} />
+        <input name="eventName" placeholder="Event type (e.g. Wedding)" className={brandInputClass} />
+        <input name="venue" placeholder="Venue / location" className={brandInputClass} />
+        <label className="block text-sm text-brand-plum/70">
+          Event date
+          <input name="startDate" type="date" required className={`mt-1 ${brandInputClass}`} />
+        </label>
+        <textarea name="notes" placeholder="Tell us more about your vision..." className={brandInputClass} rows={3} />
+        <button type="submit" className={`${brandButtonClass} w-full`}>
+          Send Request
+        </button>
+      </form>
+    </>
+  );
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
+import { CatalogClient } from "./CatalogClient";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,11 @@ export default async function CatalogPage({
           />
           <h1 className="font-brand-heading text-3xl font-semibold sm:text-4xl">Our Rental Collection</h1>
           <p className="mt-2 max-w-xl text-brand-plum/70">
-            Browse our pieces, then{" "}
+            Browse our pieces, add what catches your eye to your request, or{" "}
             <Link href="/inquire" className="underline hover:text-brand-plum">
-              submit an inquiry
+              submit a general inquiry
             </Link>{" "}
-            with what catches your eye.
+            instead.
           </p>
         </div>
 
@@ -68,34 +69,16 @@ export default async function CatalogPage({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="overflow-hidden rounded-2xl border border-brand-plum/10 bg-white shadow-sm transition-transform hover:-translate-y-1 hover:shadow-md"
-            >
-              {item.imageUrl ? (
-                <img src={item.imageUrl} alt={item.name} className="h-48 w-full object-cover" />
-              ) : (
-                <div className="flex h-48 w-full items-center justify-center bg-gradient-to-br from-brand-blush to-brand-gold-light/40 text-sm text-brand-plum/40">
-                  No photo yet
-                </div>
-              )}
-              <div className="p-4">
-                <h2 className="font-brand-heading text-lg font-medium">{item.name}</h2>
-                {item.category && <p className="text-xs uppercase tracking-wide text-brand-gold">{item.category}</p>}
-                {item.description && <p className="mt-2 text-sm text-brand-plum/70">{item.description}</p>}
-                {item.dailyRate && (
-                  <p className="mt-2 text-sm font-medium text-brand-plum">${item.dailyRate.toString()}/day</p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {items.length === 0 && (
-          <p className="text-center text-brand-plum/60">Nothing in this category yet — check back soon.</p>
-        )}
+        <CatalogClient
+          items={items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            description: item.description,
+            dailyRate: item.dailyRate ? item.dailyRate.toString() : null,
+            imageUrl: item.imageUrl,
+          }))}
+        />
 
         <p className="mt-14 text-center text-xs tracking-wide text-brand-plum/50">
           Stone Orchid Rentals · Orlando &amp; Central Florida
