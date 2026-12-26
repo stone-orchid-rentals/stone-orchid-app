@@ -15,7 +15,7 @@ export default async function BookingDetailPage({
   const { bookingId } = await params;
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    include: { client: true, items: { include: { item: true } } },
+    include: { client: true, items: { include: { item: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
   });
   if (!booking) notFound();
 
@@ -145,8 +145,15 @@ export default async function BookingDetailPage({
         <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Items</h2>
         <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
           {booking.items.map((bi) => (
-            <li key={bi.id} className="flex justify-between p-3 text-sm">
-              <span>{bi.item.name}</span>
+            <li key={bi.id} className="flex items-center justify-between p-3 text-sm">
+              <span className="flex items-center gap-2.5">
+                {bi.item.images[0] ? (
+                  <img src={bi.item.images[0].url} alt="" className="h-9 w-9 rounded-md object-cover" />
+                ) : (
+                  <span className="h-9 w-9 rounded-md bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+                )}
+                {bi.item.name}
+              </span>
               <span className="text-gray-500">x{bi.quantity}</span>
             </li>
           ))}

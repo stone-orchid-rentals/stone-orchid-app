@@ -48,8 +48,14 @@ export default async function Home() {
 
       <div className="flex flex-wrap gap-3">
         <Link
-          href="/book"
+          href="/proposals"
           className="rounded-full bg-brand-plum px-5 py-2.5 text-sm font-medium text-white shadow-md shadow-brand-plum/20 transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg hover:shadow-brand-plum/30"
+        >
+          + New proposal
+        </Link>
+        <Link
+          href="/book"
+          className="rounded-full border border-brand-plum/20 bg-white px-5 py-2.5 text-sm font-medium text-brand-plum transition-all hover:-translate-y-0.5 hover:border-brand-gold/40 hover:bg-brand-blush/40"
         >
           + New booking
         </Link>
