@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { signContract } from "../../../bookings/[bookingId]/contract-actions";
 import { ClientBrandShell, BrandHeading, brandButtonClass, brandInputClass, brandCardClass } from "@/components/client-brand";
+import { ClientJourney } from "@/components/ClientJourney";
 
 export default async function SignContractPage({
   params,
@@ -18,7 +19,8 @@ export default async function SignContractPage({
   if (contract.status === "SIGNED") {
     return (
       <ClientBrandShell maxWidthClassName="max-w-2xl">
-        <div className="space-y-2 text-center">
+        <div className="space-y-5 text-center">
+          <ClientJourney current="Payment" />
           <BrandHeading>Already Signed</BrandHeading>
           <p className="text-brand-plum/70">
             This agreement was signed by {contract.signerName} on {contract.signedAt?.toISOString().slice(0, 10)}.
@@ -33,8 +35,11 @@ export default async function SignContractPage({
 
   return (
     <ClientBrandShell maxWidthClassName="max-w-2xl">
-      <div className="space-y-2 text-center">
-        <BrandHeading>Review &amp; Sign Agreement</BrandHeading>
+      <div className="space-y-5">
+        <ClientJourney current="Contract" />
+        <div className="text-center">
+          <BrandHeading>Review &amp; Sign Agreement</BrandHeading>
+        </div>
       </div>
 
       {error && (

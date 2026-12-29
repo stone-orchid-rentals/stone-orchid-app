@@ -3,10 +3,28 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { computeDueReminders } from "@/lib/reminders";
+
+const ATTENTION_LABEL: Record<string, string> = {
+  CONTRACT_UNSIGNED: "Contract awaiting signature",
+  PAYMENT_DUE: "Payment due soon",
+  DELIVERY_UPCOMING: "Delivery due soon",
+  RETURN_DUE: "Return overdue",
+};
+
+const ATTENTION_ACCENT: Record<string, string> = {
+  CONTRACT_UNSIGNED: "#c9a86a",
+  PAYMENT_DUE: "#b8894f",
+  DELIVERY_UPCOMING: "#7a8c6f",
+  RETURN_DUE: "#9b4a3f",
+};
 
 export default async function Home() {
   await connection();
-  const [itemCount, bookingCount, activeCount, upcoming] = await Promise.all([
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+  const [itemCount, bookingCount, activeCount, upcoming, paidThisMonth, attention] = await Promise.all([
     prisma.item.count({ where: { organizationId: DEFAULT_ORG_ID, active: true } }),
     prisma.booking.count({ where: { organizationId: DEFAULT_ORG_ID } }),
     prisma.booking.count({
@@ -18,7 +36,26 @@ export default async function Home() {
       take: 5,
       include: { client: true },
     }),
+    prisma.invoice.findMany({
+      where: {
+        booking: { organizationId: DEFAULT_ORG_ID },
+        status: { in: ["PAID", "PARTIALLY_PAID"] },
+        paidAt: { gte: monthStart },
+      },
+    }),
+    computeDueReminders(now),
   ]);
+
+  const revenueThisMonth = paidThisMonth.reduce((sum, inv) => sum + Number(inv.amountPaid), 0);
+
+  const bookingIds = [...new Set(attention.map((a) => a.bookingId))];
+  const attentionBookings = bookingIds.length
+    ? await prisma.booking.findMany({
+        where: { id: { in: bookingIds } },
+        include: { client: true },
+      })
+    : [];
+  const bookingById = new Map(attentionBookings.map((b) => [b.id, b]));
 
   return (
     <>
@@ -31,7 +68,13 @@ export default async function Home() {
         <p className="relative mt-1 text-white/70">Here&apos;s what&apos;s going on at Stone Orchid Rentals.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="app-card app-card-hover p-5 text-center">
+          <div className="font-brand-heading text-3xl font-semibold text-brand-plum">
+            ${revenueThisMonth.toFixed(0)}
+          </div>
+          <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Revenue this month</div>
+        </div>
         <div className="app-card app-card-hover p-5 text-center">
           <div className="font-brand-heading text-3xl font-semibold text-brand-plum">{activeCount}</div>
           <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Active bookings</div>
@@ -72,6 +115,30 @@ export default async function Home() {
           View pipeline
         </Link>
       </div>
+
+      {attention.length > 0 && (
+        <div>
+          <h2 className="mb-3 font-brand-heading text-lg font-medium text-brand-plum">Needs your attention</h2>
+          <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
+            {attention.map((a, i) => {
+              const booking = bookingById.get(a.bookingId);
+              return (
+                <li key={`${a.bookingId}-${a.type}-${i}`} className="flex items-center justify-between p-4 transition-colors hover:bg-brand-blush/30">
+                  <Link href={`/bookings/${a.bookingId}`} className="font-medium text-brand-plum hover:underline">
+                    {booking?.eventName || booking?.client.name || "Booking"}
+                  </Link>
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
+                    style={{ backgroundColor: ATTENTION_ACCENT[a.type] ?? "#4a2230" }}
+                  >
+                    {ATTENTION_LABEL[a.type] ?? a.type}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <div>
         <h2 className="mb-3 font-brand-heading text-lg font-medium text-brand-plum">Upcoming bookings</h2>

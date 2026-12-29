@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { acceptProposal } from "../../actions";
 import { ClientBrandShell, BrandHeading, brandButtonClass } from "@/components/client-brand";
 import { ImageCarousel } from "@/components/ImageCarousel";
+import { ClientJourney } from "@/components/ClientJourney";
 
 function rentalDays(start: Date, end: Date): number {
   const ms = end.getTime() - start.getTime();
@@ -29,15 +30,18 @@ export default async function ProposalViewPage({
   if (!proposal) notFound();
 
   const days = rentalDays(proposal.startDate, proposal.endDate);
+  const firstName = proposal.clientName?.split(/[\s&,]+/)[0] || proposal.clientName;
+  const daysUntilEvent = Math.ceil((proposal.startDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 
   if (proposal.status === "ACCEPTED") {
     return (
       <ClientBrandShell maxWidthClassName="max-w-lg">
-        <div className="space-y-3 text-center">
-          <BrandHeading>Proposal accepted</BrandHeading>
+        <div className="space-y-5 text-center">
+          <ClientJourney current="Contract" />
+          <BrandHeading>You&apos;re all set, {firstName}!</BrandHeading>
           <p className="text-brand-plum/70">
-            Thanks, {proposal.clientName}! You already selected an option for {proposal.eventName || "your event"}.
-            Check your email for your contract and invoice.
+            Thanks for choosing us for {proposal.eventName || "your event"}. Check your email for your contract
+            and invoice — we can&apos;t wait to help make it beautiful.
           </p>
         </div>
       </ClientBrandShell>
@@ -46,13 +50,22 @@ export default async function ProposalViewPage({
 
   return (
     <ClientBrandShell maxWidthClassName="max-w-3xl">
-      <div className="space-y-2 text-center">
-        <BrandHeading>Your Rental Proposal</BrandHeading>
-        <p className="text-brand-plum/70">
-          {proposal.eventName || "Your event"} · {proposal.startDate.toISOString().slice(0, 10)} →{" "}
-          {proposal.endDate.toISOString().slice(0, 10)}
-        </p>
-        {proposal.venue && <p className="text-sm text-brand-plum/50">{proposal.venue}</p>}
+      <div className="space-y-5">
+        <ClientJourney current="Proposal" />
+        <div className="space-y-2 text-center">
+          <p className="font-brand-heading text-lg text-brand-gold">Hi {firstName},</p>
+          <BrandHeading>Your Rental Proposal</BrandHeading>
+          <p className="text-brand-plum/70">
+            {proposal.eventName || "Your event"} · {proposal.startDate.toISOString().slice(0, 10)} →{" "}
+            {proposal.endDate.toISOString().slice(0, 10)}
+          </p>
+          {proposal.venue && <p className="text-sm text-brand-plum/50">{proposal.venue}</p>}
+          {daysUntilEvent > 0 && (
+            <p className="inline-block rounded-full bg-brand-blush px-3 py-1 text-xs font-medium text-brand-plum">
+              {daysUntilEvent} {daysUntilEvent === 1 ? "day" : "days"} to go
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { STRIPE_CONFIGURED } from "@/lib/stripe";
 import { simulatePayment, startInvoicePayment } from "../../../bookings/[bookingId]/invoice-actions";
 import { ClientBrandShell, BrandHeading, brandButtonClass, brandCardClass } from "@/components/client-brand";
+import { ClientJourney } from "@/components/ClientJourney";
 
 // Client-facing payment page. With STRIPE_SECRET_KEY configured, the "Pay"
 // button here creates a real Stripe Checkout session and sends the client
@@ -20,10 +21,13 @@ export default async function PayInvoicePage({
   });
   if (!invoice) notFound();
 
+  const firstName = invoice.booking.client.name?.split(/[\s&,]+/)[0] || invoice.booking.client.name;
+
   if (invoice.status === "PAID") {
     return (
       <ClientBrandShell>
-        <div className="space-y-3 text-center">
+        <div className="space-y-5 text-center">
+          <ClientJourney current="Event day" />
           <BrandHeading>Already Paid</BrandHeading>
           <p className="text-brand-plum/70">This invoice was paid on {invoice.paidAt?.toISOString().slice(0, 10)}.</p>
         </div>
@@ -35,11 +39,15 @@ export default async function PayInvoicePage({
 
   return (
     <ClientBrandShell>
-      <div className="space-y-2 text-center">
-        <BrandHeading>Pay Invoice</BrandHeading>
-        <p className="text-sm text-brand-plum/70">
-          {invoice.booking.eventName || "Your booking"} — {invoice.booking.client.name}
-        </p>
+      <div className="space-y-5">
+        <ClientJourney current="Payment" />
+        <div className="space-y-2 text-center">
+          <p className="font-brand-heading text-lg text-brand-gold">Hi {firstName},</p>
+          <BrandHeading>Pay Invoice</BrandHeading>
+          <p className="text-sm text-brand-plum/70">
+            {invoice.booking.eventName || "Your booking"}
+          </p>
+        </div>
       </div>
 
       <div className={`mt-6 text-sm ${brandCardClass}`}>
