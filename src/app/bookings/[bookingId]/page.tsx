@@ -6,6 +6,7 @@ import { generateInvoice } from "./invoice-actions";
 import { markDelivered, markReturned } from "./delivery-actions";
 import { setDepositAmount, refundDeposit, forfeitDeposit } from "./deposit-actions";
 import { StaffNav } from "@/components/staff-nav";
+import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
 
 export default async function BookingDetailPage({
   params,
@@ -65,7 +66,11 @@ export default async function BookingDetailPage({
         )}
         <p>
           <span className="text-gray-500">Status:</span>{" "}
-          <span className="rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum shadow-sm">
+          <span
+            className={`rounded-full px-2 py-0.5 text-xs font-medium shadow-sm ${
+              BOOKING_STATUS_COLORS[booking.status] ?? "bg-brand-blush text-brand-plum"
+            }`}
+          >
             {booking.status}
           </span>
         </p>

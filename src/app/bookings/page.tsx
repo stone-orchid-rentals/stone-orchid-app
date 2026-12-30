@@ -4,6 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
 
 export default async function BookingsPage() {
   const bookings = await prisma.booking.findMany({
@@ -38,7 +39,11 @@ export default async function BookingsPage() {
                 <div className="text-gray-500">
                   {b.startDate.toISOString().slice(0, 10)} → {b.endDate.toISOString().slice(0, 10)}
                 </div>
-                <span className="mt-1 inline-block rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum shadow-sm">
+                <span
+                  className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium shadow-sm ${
+                    BOOKING_STATUS_COLORS[b.status] ?? "bg-brand-blush text-brand-plum"
+                  }`}
+                >
                   {b.status.replace(/_/g, " ")}
                 </span>
               </div>

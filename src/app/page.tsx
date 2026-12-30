@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
 import { computeDueReminders } from "@/lib/reminders";
+import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
 
 const ATTENTION_LABEL: Record<string, string> = {
   CONTRACT_UNSIGNED: "Contract awaiting signature",
@@ -160,7 +161,11 @@ export default async function Home() {
               </Link>
               <span className="text-sm text-gray-500">
                 {b.startDate.toISOString().slice(0, 10)} → {b.endDate.toISOString().slice(0, 10)}{" "}
-                <span className="ml-1 rounded-full bg-brand-blush px-2 py-0.5 text-xs font-medium text-brand-plum">
+                <span
+                  className={`ml-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    BOOKING_STATUS_COLORS[b.status] ?? "bg-brand-blush text-brand-plum"
+                  }`}
+                >
                   {b.status}
                 </span>
               </span>
