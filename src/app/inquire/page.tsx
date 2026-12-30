@@ -47,7 +47,7 @@ async function submitInquiry(formData: FormData) {
     },
   });
 
-  redirect("/inquire/thanks");
+  redirect(`/inquire/thanks?name=${encodeURIComponent(name)}`);
 }
 
 export default async function InquirePage({

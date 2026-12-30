@@ -67,5 +67,5 @@ export async function submitCatalogRequest(formData: FormData) {
     },
   });
 
-  redirect("/inquire/thanks");
+  redirect(`/inquire/thanks?name=${encodeURIComponent(name)}`);
 }

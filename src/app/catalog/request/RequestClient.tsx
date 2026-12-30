@@ -37,6 +37,7 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
   const rows = Object.entries(cart)
     .map(([itemId, quantity]) => ({ item: itemById.get(itemId), quantity }))
     .filter((r) => r.item);
+  const dailyEstimate = rows.reduce((sum, r) => sum + r.quantity * Number(r.item!.dailyRate ?? 0), 0);
 
   if (!loaded) return null;
 
@@ -105,6 +106,13 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
               </div>
             </div>
           ))}
+          <div className="flex items-center justify-between rounded-xl bg-brand-blush/50 px-3 py-2 text-sm">
+            <span className="text-brand-plum/70">Estimated daily rate</span>
+            <span className="font-medium text-brand-plum">${dailyEstimate.toFixed(2)}/day</span>
+          </div>
+          <p className="text-center text-xs text-brand-plum/40">
+            Final pricing depends on your rental dates — we&apos;ll confirm the full total in your proposal.
+          </p>
         </div>
       )}
 
