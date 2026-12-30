@@ -52,6 +52,17 @@ export function ItemForm({
           />
         </label>
         <label className="block text-sm text-gray-600">
+          Turnaround time (days)
+          <input
+            name="turnaroundDays"
+            type="number"
+            min={0}
+            defaultValue={item?.turnaroundDays ?? 0}
+            placeholder="e.g. 1 (cleaning/re-potting buffer)"
+            className="mt-1 w-full rounded-lg border border-brand-plum/20 p-2 focus:border-brand-plum/50 focus:outline-none"
+          />
+        </label>
+        <label className="block text-sm text-gray-600">
           Dimensions
           <input name="dimensions" defaultValue={item?.dimensions ?? ""} placeholder={'e.g. 30" x 30" x 42"'} className="mt-1 w-full rounded-lg border border-brand-plum/20 p-2 focus:border-brand-plum/50 focus:outline-none" />
         </label>

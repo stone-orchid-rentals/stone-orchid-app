@@ -1,7 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { buildLineItemsForBooking, sumLineItems } from "@/lib/invoice";
+import { buildLineItemsForBooking, sumLineItems, applyTaxAndWaiver } from "@/lib/invoice";
+import { DEFAULT_ORG_ID } from "@/lib/org";
 import { stripe, STRIPE_CONFIGURED } from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -14,15 +15,17 @@ export async function generateInvoice(bookingId: string) {
     include: { items: { include: { item: true } } },
   });
 
+  const organization = await prisma.organization.findUniqueOrThrow({ where: { id: DEFAULT_ORG_ID } });
   const lineItems = buildLineItemsForBooking(booking);
-  const amountDue = sumLineItems(lineItems);
+  const finalLineItems = applyTaxAndWaiver(lineItems, organization);
+  const amountDue = sumLineItems(finalLineItems);
 
   const invoice = await prisma.invoice.create({
     data: {
       bookingId: booking.id,
       amountDue,
       status: "DRAFT",
-      lineItems: { create: lineItems },
+      lineItems: { create: finalLineItems },
     },
   });
 

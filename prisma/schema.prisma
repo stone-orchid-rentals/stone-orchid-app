@@ -28,6 +28,14 @@ model Organization {
   // or 0 means no tax line is added.
   taxRatePercent Decimal?
 
+  // Non-refundable damage waiver fee added to new invoices, as a percent of
+  // the rental subtotal (8 = 8%). Null or 0 means no waiver line is added.
+  damageWaiverPercent Decimal?
+
+  // Link (Google/Facebook review page) included in the post-event review
+  // request reminder. Null means the email just asks without a direct link.
+  reviewLink String?
+
   items            Item[]
   clients          Client[]
   bookings         Booking[]
@@ -94,6 +102,10 @@ model Item {
   condition          ItemCondition @default(GOOD)
   conditionNotes     String?
   lowStockThreshold  Int?
+
+  // Days this item must sit unavailable after a return (cleaning, re-potting,
+  // repair) before it can go out on the next booking.
+  turnaroundDays     Int           @default(0)
 
   bookingItems         BookingItem[]
   proposalOptionItems  ProposalOptionItem[]
@@ -279,6 +291,7 @@ enum ReminderType {
   PAYMENT_DUE
   DELIVERY_UPCOMING
   RETURN_DUE
+  REVIEW_REQUEST
 }
 
 // A log of automated reminders sent (or simulated) for a booking, so the

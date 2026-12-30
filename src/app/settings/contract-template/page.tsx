@@ -4,7 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { DEFAULT_CONTRACT_TEMPLATE } from "@/lib/contract";
-import { saveContractTemplate, resetContractTemplate, saveTaxRate } from "./actions";
+import { saveContractTemplate, resetContractTemplate, saveTaxRate, saveDamageWaiver, saveReviewLink } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
 
 export default async function ContractTemplatePage() {
@@ -39,6 +39,55 @@ export default async function ContractTemplatePage() {
             className="w-32 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
           />
           <span className="text-sm text-gray-500">%</span>
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
+            Save
+          </button>
+        </form>
+      </div>
+
+      <div className="app-card space-y-3 p-5">
+        <h2 className="font-brand-heading font-medium text-brand-plum">Damage waiver</h2>
+        <p className="text-sm text-gray-500">
+          A non-refundable fee (percent of the rental subtotal) added as its own invoice line, separate from a
+          booking&apos;s refundable security deposit. Leave blank to skip it.
+        </p>
+        <form action={saveDamageWaiver} className="flex items-center gap-2">
+          <input
+            name="damageWaiverPercent"
+            type="number"
+            step="0.01"
+            min="0"
+            defaultValue={org.damageWaiverPercent?.toString() ?? ""}
+            placeholder="e.g. 8.0"
+            className="w-32 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
+          />
+          <span className="text-sm text-gray-500">%</span>
+          <button
+            type="submit"
+            className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"
+          >
+            Save
+          </button>
+        </form>
+      </div>
+
+      <div className="app-card space-y-3 p-5">
+        <h2 className="font-brand-heading font-medium text-brand-plum">Review request link</h2>
+        <p className="text-sm text-gray-500">
+          Your Google or Facebook review page — included in the automated email asking past clients to leave a
+          review a few days after their event. Leave blank to send the request without a direct link.
+        </p>
+        <form action={saveReviewLink} className="flex items-center gap-2">
+          <input
+            name="reviewLink"
+            type="url"
+            defaultValue={org.reviewLink ?? ""}
+            placeholder="https://g.page/r/..."
+            className="flex-1 rounded-lg border border-brand-plum/15 p-2 text-sm focus:border-brand-gold focus:outline-none"
+          />
           <button
             type="submit"
             className="rounded-full bg-brand-plum px-4 py-2 text-sm text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg"

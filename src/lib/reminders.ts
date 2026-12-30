@@ -10,7 +10,10 @@ const COOLDOWN_DAYS: Record<ReminderType, number> = {
   PAYMENT_DUE: 3,
   DELIVERY_UPCOMING: 1,
   RETURN_DUE: 1,
+  REVIEW_REQUEST: 365, // effectively once ever per booking
 };
+
+const REVIEW_REQUEST_DELAY_DAYS = 3;
 
 type DueReminder = {
   bookingId: string;
@@ -36,10 +39,13 @@ async function wasRemindedRecently(bookingId: string, type: ReminderType): Promi
  * - Event end date has passed and items haven't been marked returned
  */
 export async function computeDueReminders(now: Date = new Date()): Promise<DueReminder[]> {
-  const bookings = await prisma.booking.findMany({
-    where: { organizationId: DEFAULT_ORG_ID, status: { notIn: ["CANCELLED"] } },
-    include: { client: true, contracts: true, invoices: true },
-  });
+  const [bookings, organization] = await Promise.all([
+    prisma.booking.findMany({
+      where: { organizationId: DEFAULT_ORG_ID, status: { notIn: ["CANCELLED"] } },
+      include: { client: true, contracts: true, invoices: true },
+    }),
+    prisma.organization.findUniqueOrThrow({ where: { id: DEFAULT_ORG_ID } }),
+  ]);
 
   const due: DueReminder[] = [];
 
@@ -108,6 +114,25 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
         type: "RETURN_DUE",
         subject: `Return/pickup due — ${booking.eventName ?? booking.client.name}`,
         body: `Reminder: this booking's rental period ended ${booking.endDate.toISOString().slice(0, 10)} and items haven't been marked returned yet.`,
+      });
+    }
+
+    // Post-event review request: a few days after everything's wrapped up
+    if (
+      booking.status === "RETURNED" &&
+      daysSinceEnd >= REVIEW_REQUEST_DELAY_DAYS &&
+      !(await wasRemindedRecently(booking.id, "REVIEW_REQUEST"))
+    ) {
+      const eventLabel = booking.eventName ?? "your event";
+      const linkLine = organization.reviewLink
+        ? `We'd be so grateful if you'd take a minute to leave us a review: ${organization.reviewLink}`
+        : `We'd be so grateful if you'd take a minute to leave us a review on Google or Facebook.`;
+      due.push({
+        bookingId: booking.id,
+        type: "REVIEW_REQUEST",
+        recipientEmail: booking.client.email ?? undefined,
+        subject: `How did we do? — ${eventLabel}`,
+        body: `Hi ${booking.client.name}, thank you again for choosing Stone Orchid Rentals for ${eventLabel}! We hope everything was beautiful. ${linkLine}`,
       });
     }
   }

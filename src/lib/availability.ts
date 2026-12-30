@@ -19,12 +19,20 @@ function eachDay(start: Date, end: Date): Date[] {
   return days;
 }
 
+function addDays(d: Date, days: number): Date {
+  const next = new Date(d);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
 const ACTIVE_STATUSES = ["INQUIRY", "CONTRACT_SENT", "CONTRACT_SIGNED", "PAID", "DELIVERED"] as const;
 
 /**
  * Returns booked quantity of an item per day over [start, end], counting only
  * bookings that haven't been cancelled. excludeBookingId lets a booking being
- * edited ignore its own existing reservation.
+ * edited ignore its own existing reservation. Each existing booking's range
+ * is padded by the item's turnaroundDays on both sides (cleaning/re-potting
+ * buffer), so an item isn't treated as free the instant it's due back.
  */
 export async function getBookedQuantityByDay(
   itemId: string,
@@ -33,14 +41,17 @@ export async function getBookedQuantityByDay(
   excludeBookingId?: string,
   db: Db = prisma
 ): Promise<Map<string, number>> {
+  const item = await db.item.findUniqueOrThrow({ where: { id: itemId }, select: { turnaroundDays: true } });
+  const buffer = item.turnaroundDays ?? 0;
+
   const bookingItems = await db.bookingItem.findMany({
     where: {
       itemId,
       booking: {
         status: { in: [...ACTIVE_STATUSES] },
         id: excludeBookingId ? { not: excludeBookingId } : undefined,
-        startDate: { lte: end },
-        endDate: { gte: start },
+        startDate: { lte: addDays(end, buffer) },
+        endDate: { gte: addDays(start, -buffer) },
       },
     },
     include: { booking: true },
@@ -52,8 +63,10 @@ export async function getBookedQuantityByDay(
   }
 
   for (const bi of bookingItems) {
-    const overlapStart = bi.booking.startDate > start ? bi.booking.startDate : start;
-    const overlapEnd = bi.booking.endDate < end ? bi.booking.endDate : end;
+    const bufferedStart = addDays(bi.booking.startDate, -buffer);
+    const bufferedEnd = addDays(bi.booking.endDate, buffer);
+    const overlapStart = bufferedStart > start ? bufferedStart : start;
+    const overlapEnd = bufferedEnd < end ? bufferedEnd : end;
     for (const day of eachDay(overlapStart, overlapEnd)) {
       const key = day.toISOString().slice(0, 10);
       byDay.set(key, (byDay.get(key) ?? 0) + bi.quantity);

@@ -30,3 +30,22 @@ export async function saveTaxRate(formData: FormData) {
   });
   revalidatePath("/settings/contract-template");
 }
+
+export async function saveDamageWaiver(formData: FormData) {
+  const raw = String(formData.get("damageWaiverPercent") ?? "").trim();
+  const rate = raw ? parseFloat(raw) : null;
+  await prisma.organization.update({
+    where: { id: DEFAULT_ORG_ID },
+    data: { damageWaiverPercent: rate != null && !Number.isNaN(rate) ? rate : null },
+  });
+  revalidatePath("/settings/contract-template");
+}
+
+export async function saveReviewLink(formData: FormData) {
+  const link = String(formData.get("reviewLink") ?? "").trim();
+  await prisma.organization.update({
+    where: { id: DEFAULT_ORG_ID },
+    data: { reviewLink: link || null },
+  });
+  revalidatePath("/settings/contract-template");
+}

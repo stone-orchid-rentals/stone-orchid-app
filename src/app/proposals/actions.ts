@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { toDateOnly } from "@/lib/availability";
 import { renderContract } from "@/lib/contract";
-import { buildLineItemsForBooking, sumLineItems } from "@/lib/invoice";
+import { buildLineItemsForBooking, sumLineItems, applyTaxAndWaiver } from "@/lib/invoice";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -172,12 +172,7 @@ export async function acceptProposal(proposalId: string, optionId: string) {
   });
 
   const lineItems = buildLineItemsForBooking(booking);
-  const subtotal = sumLineItems(lineItems);
-  const taxRate = organization.taxRatePercent ? Number(organization.taxRatePercent) : 0;
-  const finalLineItems =
-    taxRate > 0
-      ? [...lineItems, { description: `Sales tax (${taxRate}%)`, quantity: 1, unitAmount: subtotal * (taxRate / 100) }]
-      : lineItems;
+  const finalLineItems = applyTaxAndWaiver(lineItems, organization);
   const amountDue = sumLineItems(finalLineItems);
 
   await prisma.invoice.create({

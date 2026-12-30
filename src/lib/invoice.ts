@@ -1,4 +1,4 @@
-import type { Booking, BookingItem, Item } from "@/generated/prisma/client";
+import type { Booking, BookingItem, Item, Organization } from "@/generated/prisma/client";
 
 type FullBooking = Booking & {
   items: (BookingItem & { item: Item })[];
@@ -33,4 +33,38 @@ export function buildLineItemsForBooking(booking: FullBooking): LineItemDraft[] 
 
 export function sumLineItems(items: LineItemDraft[]): number {
   return items.reduce((sum, li) => sum + li.quantity * li.unitAmount, 0);
+}
+
+/**
+ * Appends sales tax and/or a damage waiver line (both percentages of the
+ * rental subtotal, from org settings) to a booking's rental line items.
+ * The waiver is non-refundable and separate from the booking's security
+ * deposit, which stays off the invoice entirely.
+ */
+export function applyTaxAndWaiver(
+  lineItems: LineItemDraft[],
+  organization: Pick<Organization, "taxRatePercent" | "damageWaiverPercent">
+): LineItemDraft[] {
+  const subtotal = sumLineItems(lineItems);
+  const result = [...lineItems];
+
+  const waiverRate = organization.damageWaiverPercent ? Number(organization.damageWaiverPercent) : 0;
+  if (waiverRate > 0) {
+    result.push({
+      description: `Damage waiver (${waiverRate}%, non-refundable)`,
+      quantity: 1,
+      unitAmount: subtotal * (waiverRate / 100),
+    });
+  }
+
+  const taxRate = organization.taxRatePercent ? Number(organization.taxRatePercent) : 0;
+  if (taxRate > 0) {
+    result.push({
+      description: `Sales tax (${taxRate}%)`,
+      quantity: 1,
+      unitAmount: subtotal * (taxRate / 100),
+    });
+  }
+
+  return result;
 }

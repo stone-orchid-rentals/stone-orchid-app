@@ -24,6 +24,7 @@ function parseItemFields(formData: FormData) {
   const condition = String(formData.get("condition") ?? "GOOD");
   const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
   const lowStockThresholdRaw = String(formData.get("lowStockThreshold") ?? "").trim();
+  const turnaroundDaysRaw = String(formData.get("turnaroundDays") ?? "").trim();
 
   return {
     name,
@@ -38,6 +39,7 @@ function parseItemFields(formData: FormData) {
     condition: condition as "GOOD" | "NEEDS_CLEANING" | "NEEDS_REPAIR" | "RETIRED",
     conditionNotes: conditionNotes || null,
     lowStockThreshold: lowStockThresholdRaw ? parseInt(lowStockThresholdRaw, 10) : null,
+    turnaroundDays: turnaroundDaysRaw ? parseInt(turnaroundDaysRaw, 10) : 0,
   };
 }
 
