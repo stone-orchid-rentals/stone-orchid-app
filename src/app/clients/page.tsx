@@ -70,11 +70,22 @@ export default async function ClientsPage({
             <li key={c.id}>
               <Link
                 href={`/clients/${c.id}`}
-                className="flex items-center justify-between p-4 text-sm transition-colors hover:bg-brand-blush/30"
+                className="flex items-center justify-between gap-3 p-4 text-sm transition-colors hover:bg-brand-blush/30"
               >
-                <div>
-                  <div className="font-medium text-gray-800">{c.name}</div>
-                  <div className="text-gray-500">{c.email || c.phone || "—"}</div>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-plum font-brand-heading text-sm font-semibold text-brand-gold-light">
+                    {c.name
+                      .split(" ")
+                      .map((p) => p[0])
+                      .filter((ch) => /[a-zA-Z]/.test(ch ?? ""))
+                      .slice(0, 2)
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-800">{c.name}</div>
+                    <div className="text-gray-500">{c.email || c.phone || "—"}</div>
+                  </div>
                 </div>
                 <div className="text-right text-gray-500">
                   <div className="font-medium text-brand-plum">${lifetimeValue.toFixed(2)} lifetime</div>
