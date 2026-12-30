@@ -30,9 +30,10 @@ export default async function DashboardPage() {
     <>
       <StaffNav />
     <main className="mx-auto max-w-5xl space-y-6 p-8">
-      <div>
-        <h1 className="font-brand-heading text-3xl font-semibold text-brand-plum">Dashboard</h1>
-        <p className="text-sm text-gray-500">
+      <div className="app-gradient-plum relative overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
+        <h1 className="relative font-brand-heading text-3xl font-semibold">Dashboard</h1>
+        <p className="relative text-sm text-white/70">
           {bookings.length} {bookings.length === 1 ? "booking" : "bookings"} across every stage
         </p>
       </div>
