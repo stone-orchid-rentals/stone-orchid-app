@@ -4,8 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { toDateOnly } from "@/lib/availability";
 import { redirect } from "next/navigation";
+import { isBot } from "@/lib/honeypot";
 
 export async function submitCatalogRequest(formData: FormData) {
+  if (isBot(formData)) {
+    redirect("/inquire/thanks");
+  }
+
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();

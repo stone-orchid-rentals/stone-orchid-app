@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { submitCatalogRequest } from "./actions";
 import { brandButtonClass, brandInputClass } from "@/components/client-brand";
+import { HoneypotField } from "@/lib/honeypot";
 
 type ItemInfo = { id: string; name: string; dailyRate: string | null; imageUrl: string | null };
 const CART_KEY = "stoneOrchidCart";
@@ -113,6 +114,7 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
         className="mt-8 space-y-3"
       >
         <input type="hidden" name="cartJson" value={JSON.stringify(rows.map((r) => ({ itemId: r.item!.id, quantity: r.quantity })))} />
+        <HoneypotField />
         <input name="name" required placeholder="Your name" className={brandInputClass} />
         <input name="email" type="email" required placeholder="Email" className={brandInputClass} />
         <input name="phone" placeholder="Phone" className={brandInputClass} />

@@ -3,6 +3,7 @@ import { DEFAULT_ORG_ID } from "@/lib/org";
 import { toDateOnly } from "@/lib/availability";
 import { redirect } from "next/navigation";
 import { ClientBrandShell, BrandHeading, brandButtonClass, brandInputClass } from "@/components/client-brand";
+import { HoneypotField, isBot } from "@/lib/honeypot";
 
 // Public-facing lead form meant to be linked from the Squarespace "Inquire"
 // page (Squarespace's own form webhooks are limited/third-party-dependent,
@@ -10,6 +11,10 @@ import { ClientBrandShell, BrandHeading, brandButtonClass, brandInputClass } fro
 // as an INQUIRY booking with no items yet — staff pick items internally.
 async function submitInquiry(formData: FormData) {
   "use server";
+
+  if (isBot(formData)) {
+    redirect("/inquire/thanks");
+  }
 
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
@@ -67,6 +72,7 @@ export default async function InquirePage({
       )}
 
       <form action={submitInquiry} className="mt-8 space-y-3">
+        <HoneypotField />
         <input name="name" required placeholder="Your name" className={brandInputClass} />
         <input name="email" type="email" required placeholder="Email" className={brandInputClass} />
         <input name="phone" placeholder="Phone" className={brandInputClass} />
