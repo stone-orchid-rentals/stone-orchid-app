@@ -13,7 +13,12 @@ export default async function LoginPage({
         <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-brand-gold-light/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-14 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
 
-        <h1 className="relative font-brand-heading text-2xl font-semibold">Stone Orchid Rentals</h1>
+        <img
+          src="https://images.squarespace-cdn.com/content/v1/67180d349302aa03f9d86b36/462ba248-8b88-45c7-9242-edfdde006d88/Stone_Orchid_Header_Logo_480.png?format=100w"
+          alt="Stone Orchid Rentals"
+          className="relative h-14 w-14 rounded-full object-cover ring-2 ring-brand-gold-light/60"
+        />
+        <h1 className="relative mt-4 font-brand-heading text-2xl font-semibold">Stone Orchid Rentals</h1>
         <p className="relative mt-1 text-sm text-white/60">Staff access only.</p>
 
         {error && <p className="relative mt-4 text-sm text-red-300">Incorrect password.</p>}
