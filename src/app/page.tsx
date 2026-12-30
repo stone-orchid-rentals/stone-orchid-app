@@ -12,6 +12,29 @@ const ATTENTION_LABEL: Record<string, string> = {
   RETURN_DUE: "Return overdue",
 };
 
+const STAT_ICON_PATHS: Record<string, string> = {
+  dollar: "M12 3v18M8 8a3 3 0 013-3h2a3 3 0 010 6h-2a3 3 0 000 6h2a3 3 0 003-3",
+  calendar: "M8 4v2M16 4v2M4 9h16M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z",
+  box: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
+  clipboard: "M9 4h6a1 1 0 011 1v1H8V5a1 1 0 011-1zM7 6h10a1 1 0 011 1v12a1 1 0 01-1 1H7a1 1 0 01-1-1V7a1 1 0 011-1zM9 11h6M9 15h4",
+};
+
+function StatCard({ icon, value, label }: { icon: keyof typeof STAT_ICON_PATHS; value: string | number; label: string }) {
+  return (
+    <div className="app-card app-card-hover flex items-center gap-3 p-5">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-blush text-brand-gold">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75}>
+          <path d={STAT_ICON_PATHS[icon]} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div>
+        <div className="font-brand-heading text-2xl font-semibold leading-none text-brand-plum">{value}</div>
+        <div className="mt-1.5 text-[11px] font-medium uppercase leading-tight tracking-wide text-brand-gold">{label}</div>
+      </div>
+    </div>
+  );
+}
+
 const ATTENTION_ACCENT: Record<string, string> = {
   CONTRACT_UNSIGNED: "#c9a86a",
   PAYMENT_DUE: "#b8894f",
@@ -69,24 +92,10 @@ export default async function Home() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="app-card app-card-hover p-5 text-center">
-          <div className="font-brand-heading text-3xl font-semibold text-brand-plum">
-            ${revenueThisMonth.toFixed(0)}
-          </div>
-          <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Revenue this month</div>
-        </div>
-        <div className="app-card app-card-hover p-5 text-center">
-          <div className="font-brand-heading text-3xl font-semibold text-brand-plum">{activeCount}</div>
-          <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Active bookings</div>
-        </div>
-        <div className="app-card app-card-hover p-5 text-center">
-          <div className="font-brand-heading text-3xl font-semibold text-brand-plum">{itemCount}</div>
-          <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Items in inventory</div>
-        </div>
-        <div className="app-card app-card-hover p-5 text-center">
-          <div className="font-brand-heading text-3xl font-semibold text-brand-plum">{bookingCount}</div>
-          <div className="mt-1 text-xs font-medium uppercase tracking-wide text-brand-gold">Bookings all-time</div>
-        </div>
+        <StatCard icon="dollar" value={`$${revenueThisMonth.toFixed(0)}`} label="Revenue this month" />
+        <StatCard icon="calendar" value={activeCount} label="Active bookings" />
+        <StatCard icon="box" value={itemCount} label="Items in inventory" />
+        <StatCard icon="clipboard" value={bookingCount} label="Bookings all-time" />
       </div>
 
       <div className="flex flex-wrap gap-3">
