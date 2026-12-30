@@ -16,6 +16,9 @@ export default async function SignContractPage({
   const contract = await prisma.contract.findUnique({ where: { id: contractId } });
   if (!contract) notFound();
 
+  const [docTitle, ...docRest] = contract.content.split("\n");
+  const docBody = docRest.join("\n").replace(/^\n+/, "");
+
   if (contract.status === "SIGNED") {
     return (
       <ClientBrandShell maxWidthClassName="max-w-2xl">
@@ -26,9 +29,12 @@ export default async function SignContractPage({
             This agreement was signed by {contract.signerName} on {contract.signedAt?.toISOString().slice(0, 10)}.
           </p>
         </div>
-        <pre className={`mt-6 whitespace-pre-wrap text-sm font-sans text-brand-plum/90 ${brandCardClass}`}>
-          {contract.content}
-        </pre>
+        <div className={`mt-6 ${brandCardClass}`}>
+          <p className="mb-3 text-center font-brand-heading text-lg font-semibold text-brand-plum">{docTitle}</p>
+          <div className="max-h-80 overflow-y-auto rounded-lg border border-brand-plum/10 bg-white p-4">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-brand-plum/90">{docBody}</pre>
+          </div>
+        </div>
       </ClientBrandShell>
     );
   }
@@ -48,9 +54,12 @@ export default async function SignContractPage({
         </div>
       )}
 
-      <pre className={`mt-6 whitespace-pre-wrap text-sm font-sans text-brand-plum/90 ${brandCardClass}`}>
-        {contract.content}
-      </pre>
+      <div className={`mt-6 ${brandCardClass}`}>
+        <p className="mb-3 text-center font-brand-heading text-lg font-semibold text-brand-plum">{docTitle}</p>
+        <div className="max-h-80 overflow-y-auto rounded-lg border border-brand-plum/10 bg-white p-4 shadow-inner">
+          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-brand-plum/90">{docBody}</pre>
+        </div>
+      </div>
 
       <form action={signContract} className="mt-6 space-y-3">
         <input type="hidden" name="contractId" value={contract.id} />
