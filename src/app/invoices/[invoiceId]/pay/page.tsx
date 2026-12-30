@@ -77,14 +77,14 @@ export default async function PayInvoicePage({
         </form>
       ) : (
         <>
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-            Stripe test keys aren&apos;t configured in this environment, so this is a stand-in for the real Stripe
-            Checkout page. Clicking below simulates a successful test payment the same way a real Stripe webhook would.
+          <div className="mt-4 rounded-lg border border-brand-gold/25 bg-brand-gold-light/10 p-3 text-sm text-brand-plum/70">
+            This is a preview checkout for testing — clicking below records your payment the same way a real card
+            payment would.
           </div>
 
           <form action={simulatePayment.bind(null, invoice.id)} className="mt-6">
             <button type="submit" className={`${brandButtonClass} w-full`}>
-              Simulate Successful Payment
+              Pay ${balance.toFixed(2)} (test)
             </button>
           </form>
         </>
