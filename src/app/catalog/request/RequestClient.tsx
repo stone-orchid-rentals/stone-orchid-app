@@ -119,20 +119,52 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
       <form
         action={submitCatalogRequest}
         onSubmit={() => window.localStorage.removeItem(CART_KEY)}
-        className="mt-8 space-y-3"
+        className="mt-8 space-y-4"
       >
         <input type="hidden" name="cartJson" value={JSON.stringify(rows.map((r) => ({ itemId: r.item!.id, quantity: r.quantity })))} />
         <HoneypotField />
-        <input name="name" required placeholder="Your name" className={brandInputClass} />
-        <input name="email" type="email" required placeholder="Email" className={brandInputClass} />
-        <input name="phone" placeholder="Phone" className={brandInputClass} />
-        <input name="eventName" placeholder="Event type (e.g. Wedding)" className={brandInputClass} />
-        <input name="venue" placeholder="Venue / location" className={brandInputClass} />
         <label className="block text-sm text-brand-plum/70">
-          Event date
-          <input name="startDate" type="date" required className={`mt-1 ${brandInputClass}`} />
+          Your name
+          <input name="name" required placeholder="Jane Smith" className={`mt-1 ${brandInputClass}`} />
         </label>
-        <textarea name="notes" placeholder="Tell us more about your vision..." className={brandInputClass} rows={3} />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm text-brand-plum/70">
+            Email
+            <input name="email" type="email" required placeholder="you@email.com" className={`mt-1 ${brandInputClass}`} />
+          </label>
+          <label className="block text-sm text-brand-plum/70">
+            Phone
+            <input name="phone" placeholder="(555) 555-5555" className={`mt-1 ${brandInputClass}`} />
+          </label>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm text-brand-plum/70">
+            Event type
+            <input name="eventName" placeholder="e.g. Wedding" className={`mt-1 ${brandInputClass}`} />
+          </label>
+          <label className="block text-sm text-brand-plum/70">
+            Event date
+            <input name="startDate" type="date" required className={`mt-1 ${brandInputClass}`} />
+          </label>
+        </div>
+
+        <label className="block text-sm text-brand-plum/70">
+          Venue / location
+          <input name="venue" placeholder="Where's it happening?" className={`mt-1 ${brandInputClass}`} />
+        </label>
+
+        <label className="block text-sm text-brand-plum/70">
+          Tell us about your vision
+          <textarea
+            name="notes"
+            placeholder="Colors, style, guest count, anything that helps us plan..."
+            className={`mt-1 ${brandInputClass}`}
+            rows={3}
+          />
+        </label>
+
         <button type="submit" className={`${brandButtonClass} w-full`}>
           Send Request
         </button>
