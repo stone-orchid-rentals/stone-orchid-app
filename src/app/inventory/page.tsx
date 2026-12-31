@@ -25,9 +25,10 @@ const CONDITION_STYLES: Record<string, string> = {
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; view?: string }>;
 }) {
-  const { q, category } = await searchParams;
+  const { q, category, view } = await searchParams;
+  const isGrid = view === "grid";
   const items = await prisma.item.findMany({
     where: {
       organizationId: DEFAULT_ORG_ID,
@@ -71,6 +72,13 @@ export default async function InventoryPage({
 
   const needsAttention = items.filter((i) => i.condition === "NEEDS_CLEANING" || i.condition === "NEEDS_REPAIR");
 
+  const baseParams = new URLSearchParams();
+  if (q) baseParams.set("q", q);
+  if (category) baseParams.set("category", category);
+  const tableParams = new URLSearchParams(baseParams);
+  const gridParams = new URLSearchParams(baseParams);
+  gridParams.set("view", "grid");
+
   return (
     <>
       <StaffNav />
@@ -82,6 +90,20 @@ export default async function InventoryPage({
           <p className="text-sm text-white/70">{items.length} active items</p>
         </div>
         <div className="relative flex items-center gap-3">
+          <div className="flex overflow-hidden rounded-full bg-white/10 text-xs">
+            <Link
+              href={`/inventory${tableParams.size ? `?${tableParams}` : ""}`}
+              className={`px-3 py-1.5 transition-colors ${!isGrid ? "bg-white text-brand-plum" : "text-white/70 hover:text-white"}`}
+            >
+              Table
+            </Link>
+            <Link
+              href={`/inventory?${gridParams}`}
+              className={`px-3 py-1.5 transition-colors ${isGrid ? "bg-white text-brand-plum" : "text-white/70 hover:text-white"}`}
+            >
+              Grid
+            </Link>
+          </div>
           <Link href="/inventory/bulk" className="text-sm text-white/70 transition-colors hover:text-white">
             Bulk tools
           </Link>
@@ -149,6 +171,46 @@ export default async function InventoryPage({
         </div>
       )}
 
+      {isGrid ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {items.map((item) => {
+            const avail = availableToday.get(item.id) ?? item.qtyTotal;
+            const isLow = item.lowStockThreshold != null && avail <= item.lowStockThreshold;
+            return (
+              <div key={item.id} className="app-card-hover flex flex-col overflow-hidden rounded-xl border border-brand-plum/10 bg-white">
+                <div className="aspect-square w-full bg-gradient-to-br from-brand-blush to-brand-gold-light/30">
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt={item.name} className="h-full w-full object-contain p-3" />
+                  ) : (
+                    <div className="h-full w-full" />
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col gap-1 p-3 text-sm">
+                  <p className="font-medium text-gray-800">{item.name}</p>
+                  <p className="text-xs text-gray-500">{item.category}</p>
+                  <p className={`text-xs font-medium ${avail <= 0 ? "text-red-600" : isLow ? "text-amber-600" : "text-green-700"}`}>
+                    {avail} of {item.qtyTotal} available
+                  </p>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="font-medium text-brand-plum">{item.dailyRate ? `$${item.dailyRate}/day` : "—"}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium shadow-sm ${CONDITION_STYLES[item.condition]}`}>
+                      {CONDITION_LABELS[item.condition]}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-xs">
+                    <Link href={`/inventory/${item.id}`} className="text-brand-plum hover:underline">
+                      Availability
+                    </Link>
+                    <Link href={`/inventory/${item.id}/edit`} className="text-brand-plum hover:underline">
+                      Edit
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div className="app-card overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gradient-to-r from-brand-blush to-brand-blush/40 text-left text-brand-plum">
@@ -220,6 +282,7 @@ export default async function InventoryPage({
           </tbody>
         </table>
       </div>
+      )}
     </main>
     </>
   );
