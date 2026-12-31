@@ -14,11 +14,13 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^6.19.3",
     "@supabase/supabase-js": "^2.121.0",
     "date-fns": "^4.4.0",
     "next": "16.5.3",
     "pdf-lib": "^1.17.1",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-day-picker": "^10.0.3",
     "react-dom": "19.3.1",
