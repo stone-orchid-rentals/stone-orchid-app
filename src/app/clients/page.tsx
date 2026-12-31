@@ -2,6 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { EmptyState } from "@/components/EmptyState";
+import { initialsOf } from "@/lib/initials";
 
 export default async function ClientsPage({
   searchParams,
@@ -60,7 +62,23 @@ export default async function ClientsPage({
       </form>
 
       <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-        {clients.length === 0 && <li className="p-4 text-sm text-gray-500">No clients found.</li>}
+        {clients.length === 0 && (
+          <li>
+            <EmptyState
+              icon={
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                  <path
+                    d="M17 20a4 4 0 00-10 0M12 13a4 4 0 100-8 4 4 0 000 8z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              }
+              title={query ? "No clients match your search" : "No clients yet"}
+              hint={query ? "Try a different name, email, or phone number." : "Clients are added automatically when a proposal is accepted or a booking is created."}
+            />
+          </li>
+        )}
         {clients.map((c) => {
           const lastBooking = c.bookings[0];
           const lifetimeValue = c.bookings
@@ -74,13 +92,7 @@ export default async function ClientsPage({
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-plum font-brand-heading text-sm font-semibold text-brand-gold-light">
-                    {c.name
-                      .split(" ")
-                      .map((p) => p[0])
-                      .filter((ch) => /[a-zA-Z]/.test(ch ?? ""))
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
+                    {initialsOf(c.name)}
                   </div>
                   <div>
                     <div className="font-medium text-gray-800">{c.name}</div>

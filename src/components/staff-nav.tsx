@@ -14,11 +14,13 @@ type IconName =
   | "inventory"
   | "calendar"
   | "clients"
+  | "deliveries"
   | "reports"
   | "expenses"
   | "reminders"
   | "bank"
   | "settings"
+  | "partner"
   | "newBooking"
   | "more";
 
@@ -29,12 +31,14 @@ const ICON_PATHS: Record<IconName, string> = {
   inventory: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
   calendar: "M8 4v2M16 4v2M4 9h16M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z",
   clients: "M17 20a4 4 0 00-10 0M12 13a4 4 0 100-8 4 4 0 000 8zM21 20a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+  deliveries: "M3 7h10v8H3V7zM13 10h4l3 3v2h-7v-5zM6 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM16.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",
   reports: "M4 20V10m6 10V4m6 16v-7",
   expenses: "M12 2v2m0 16v2M5 7h11a3 3 0 010 6H8a3 3 0 000 6h11",
   reminders: "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
   bank: "M3 10l9-6 9 6M5 10v9M19 10v9M9 10v9M15 10v9M3 21h18",
   settings:
     "M10.3 3.3a1 1 0 011.4 0l.6.6a1 1 0 00.9.3l.8-.2a1 1 0 011.2.7l.2.8a1 1 0 00.6.7l.8.3a1 1 0 01.5 1.4l-.4.7a1 1 0 000 .9l.4.7a1 1 0 01-.5 1.4l-.8.3a1 1 0 00-.6.7l-.2.8a1 1 0 01-1.2.7l-.8-.2a1 1 0 00-.9.3l-.6.6a1 1 0 01-1.4 0l-.6-.6a1 1 0 00-.9-.3l-.8.2a1 1 0 01-1.2-.7l-.2-.8a1 1 0 00-.6-.7l-.8-.3a1 1 0 01-.5-1.4l.4-.7a1 1 0 000-.9l-.4-.7a1 1 0 01.5-1.4l.8-.3a1 1 0 00.6-.7l.2-.8a1 1 0 011.2-.7l.8.2a1 1 0 00.9-.3l.6-.6zM12 15a3 3 0 100-6 3 3 0 000 6z",
+  partner: "M12 3c-2.5 2-4 4-4 6.5a4 4 0 008 0C16 7 14.5 5 12 3zM12 14v7M8 18c0-2.2 1.8-4 4-4s4 1.8 4 4",
   newBooking: "M12 4v16m-8-8h16",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
@@ -57,6 +61,8 @@ const PRIMARY_LINKS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 const MORE_LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/partner", label: "G&G Corner", icon: "partner" },
+  { href: "/deliveries", label: "Deliveries", icon: "deliveries" },
   { href: "/reports/items", label: "Reports", icon: "reports" },
   { href: "/expenses", label: "Expenses", icon: "expenses" },
   { href: "/reminders", label: "Reminders", icon: "reminders" },

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
 import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
+import { EmptyState } from "@/components/EmptyState";
 
 export default async function BookingsPage() {
   const bookings = await prisma.booking.findMany({
@@ -24,7 +25,23 @@ export default async function BookingsPage() {
       </div>
 
       <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-        {bookings.length === 0 && <li className="p-4 text-sm text-gray-500">No bookings yet.</li>}
+        {bookings.length === 0 && (
+          <li>
+            <EmptyState
+              icon={
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                  <path
+                    d="M8 4v2M16 4v2M4 9h16M6 6h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              }
+              title="No bookings yet"
+              hint="Bookings appear here once a proposal is accepted or you create one directly."
+            />
+          </li>
+        )}
         {bookings.map((b) => (
           <li key={b.id}>
             <Link

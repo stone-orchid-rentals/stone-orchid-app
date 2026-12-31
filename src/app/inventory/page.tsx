@@ -128,7 +128,7 @@ export default async function InventoryPage() {
                     <img
                       src={item.imageUrl}
                       alt={item.name}
-                      className="h-10 w-10 rounded-lg object-cover shadow-sm ring-1 ring-brand-plum/10"
+                      className="h-10 w-10 rounded-lg bg-brand-blush/30 object-contain shadow-sm ring-1 ring-brand-plum/10"
                     />
                   ) : (
                     <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />

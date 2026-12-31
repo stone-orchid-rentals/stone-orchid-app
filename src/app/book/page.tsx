@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { createBookingAndRedirect } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
+import { BookItemsFieldset } from "./BookItemsFieldset";
 
 export default async function BookPage({
   searchParams,
@@ -83,27 +84,16 @@ export default async function BookPage({
           </div>
         </fieldset>
 
-        <fieldset className="space-y-2 app-card p-4">
-          <legend className="px-1 text-sm font-medium text-brand-plum">Items</legend>
-          <p className="text-xs text-gray-500">Enter a quantity for each item you want to request.</p>
-          <div className="divide-y divide-brand-plum/10">
-            {items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="text-sm">
-                  {item.name} <span className="text-gray-400">({item.qtyTotal} owned)</span>
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={item.qtyTotal}
-                  defaultValue={itemId === item.id ? 1 : 0}
-                  name={`qty_${item.id}`}
-                  className="w-20 rounded-lg border border-brand-plum/20 p-1 text-right focus:border-brand-plum/50 focus:outline-none"
-                />
-              </div>
-            ))}
-          </div>
-        </fieldset>
+        <BookItemsFieldset
+          items={items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            qtyTotal: item.qtyTotal,
+            imageUrl: item.imageUrl,
+          }))}
+          preselectedItemId={itemId}
+        />
 
         <button type="submit" className="rounded-full bg-brand-plum px-6 py-2.5 text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-plum-light hover:shadow-lg">
           Submit booking request

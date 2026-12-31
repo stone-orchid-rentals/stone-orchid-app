@@ -100,7 +100,7 @@ export default async function ContractTemplatePage() {
       <p className="text-sm text-gray-500">
         Edit the rental agreement text new contracts are generated from. Available placeholders:{" "}
         <code className="font-mono text-xs">
-          {"{{organizationName}} {{clientName}} {{eventName}} {{venue}} {{startDate}} {{endDate}} {{items}}"}
+          {"{{organizationName}} {{clientName}} {{eventName}} {{venue}} {{startDate}} {{endDate}} {{items}} {{totalPrice}} {{depositAmount}}"}
         </code>
         . Existing contracts already generated are unaffected — each one stores its own text snapshot.
       </p>

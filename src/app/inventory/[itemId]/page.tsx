@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getBookedQuantityByDay, toDateOnly } from "@/lib/availability";
 import { StaffNav } from "@/components/staff-nav";
+import { ItemUnits } from "./ItemUnits";
 
 const DAYS_AHEAD = 90;
 
@@ -14,6 +15,11 @@ export default async function ItemAvailabilityPage({
   const { itemId } = await params;
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) notFound();
+
+  const units = await prisma.itemUnit.findMany({
+    where: { itemId, active: true },
+    orderBy: { tag: "asc" },
+  });
 
   const start = toDateOnly(new Date());
   const end = new Date(start);
@@ -49,7 +55,7 @@ export default async function ItemAvailabilityPage({
             <img
               src={item.imageUrl}
               alt={item.name}
-              className="h-16 w-16 rounded-lg object-cover shadow-md ring-2 ring-white/20"
+              className="h-16 w-16 rounded-lg bg-white/10 object-contain shadow-md ring-2 ring-white/20"
             />
           )}
           <div>
@@ -131,6 +137,8 @@ export default async function ItemAvailabilityPage({
       >
         Book this item
       </Link>
+
+      <ItemUnits itemId={item.id} units={units} />
       </main>
     </>
   );

@@ -94,6 +94,21 @@ cookie for 30 days. This is a single shared password for the whole team, not
 per-user accounts — enough for a small business; worth revisiting with real
 accounts if the team grows or you need to know *who* made a change.
 
+## G&G Corner: partner portal
+
+A referral partner (e.g. a florist who books your inventory alongside her
+own packages) gets her own small portal at `/partner`, gated by its own
+password so she never gets the staff password:
+
+```
+PARTNER_PASSWORD=choose-a-different-password
+```
+
+There she enters weddings directly (Tentative or Final), sees live
+inventory availability, and leaves pricing notes. Her entries show on the
+staff calendar; once Final, staff convert one into a regular proposal with
+one click. See PLAN.md "Phase 8" for the full feature.
+
 ## Contracts: PDF export + editable template
 
 Every contract page has a "Download PDF" link

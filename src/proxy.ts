@@ -11,6 +11,7 @@ import type { NextRequest } from "next/server";
  * they're reached only via an emailed, unguessable per-record link.
  */
 const COOKIE_NAME = "stone_orchid_auth";
+const PARTNER_COOKIE_NAME = "stone_orchid_partner_auth";
 const PUBLIC_PATH_PATTERNS = [
   /^\/inquire(\/.*)?$/,
   /^\/catalog(\/.*)?$/,
@@ -19,6 +20,13 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/invoices\/[^/]+\/pay$/,
   /^\/proposals\/[^/]+\/view$/,
 ];
+
+/**
+ * Pages for a referral partner (e.g. a florist) to enter her own weddings
+ * directly, gated by a separate password so she never gets the full staff
+ * password. Staff can also open these pages with their own staff cookie.
+ */
+const PARTNER_PATH_PATTERN = /^\/partner(\/.*)?$/;
 
 export function proxy(request: NextRequest) {
   const appPassword = process.env.APP_PASSWORD;
@@ -32,6 +40,18 @@ export function proxy(request: NextRequest) {
   const cookie = request.cookies.get(COOKIE_NAME)?.value;
   if (cookie === appPassword) {
     return NextResponse.next();
+  }
+
+  const partnerPassword = process.env.PARTNER_PASSWORD;
+  if (PARTNER_PATH_PATTERN.test(pathname)) {
+    if (pathname === "/partner/login") return NextResponse.next();
+    const partnerCookie = request.cookies.get(PARTNER_COOKIE_NAME)?.value;
+    if (partnerPassword && partnerCookie === partnerPassword) {
+      return NextResponse.next();
+    }
+    const partnerLoginUrl = new URL("/partner/login", request.url);
+    partnerLoginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(partnerLoginUrl);
   }
 
   const loginUrl = new URL("/login", request.url);

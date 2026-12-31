@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { ReportsNav } from "@/components/ReportsNav";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +52,9 @@ export default async function ItemReportsPage() {
           <p className="relative text-sm text-white/70">
             Estimated revenue based on quantity × daily rate × rental days, across all non-cancelled bookings.
           </p>
-          <Link href="/reports/revenue" className="relative mt-2 inline-block text-sm text-white/70 underline hover:text-white">
-            View revenue &amp; tax summary →
-          </Link>
         </div>
+
+        <ReportsNav active="/reports/items" />
 
         <div className="grid grid-cols-3 gap-4">
           <div className="app-card p-5 text-center">

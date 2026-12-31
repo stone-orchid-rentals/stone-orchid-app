@@ -53,7 +53,7 @@ export function applyTaxAndWaiver(
     result.push({
       description: `Damage waiver (${waiverRate}%, non-refundable)`,
       quantity: 1,
-      unitAmount: subtotal * (waiverRate / 100),
+      unitAmount: Math.round(subtotal * (waiverRate / 100) * 100) / 100,
     });
   }
 
@@ -62,7 +62,7 @@ export function applyTaxAndWaiver(
     result.push({
       description: `Sales tax (${taxRate}%)`,
       quantity: 1,
-      unitAmount: subtotal * (taxRate / 100),
+      unitAmount: Math.round(subtotal * (taxRate / 100) * 100) / 100,
     });
   }
 

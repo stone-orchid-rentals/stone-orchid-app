@@ -147,3 +147,27 @@ export async function deactivateItem(itemId: string) {
   revalidatePath("/inventory");
   redirect("/inventory");
 }
+
+export async function addItemUnit(itemId: string, formData: FormData) {
+  const tag = String(formData.get("tag") ?? "").trim();
+  if (!tag) return;
+
+  await prisma.itemUnit.create({ data: { itemId, tag } });
+  revalidatePath(`/inventory/${itemId}`);
+}
+
+export async function updateItemUnit(itemId: string, unitId: string, formData: FormData) {
+  const condition = String(formData.get("condition") ?? "GOOD");
+  const conditionNotes = String(formData.get("conditionNotes") ?? "").trim();
+
+  await prisma.itemUnit.update({
+    where: { id: unitId },
+    data: { condition: condition as never, conditionNotes: conditionNotes || null },
+  });
+  revalidatePath(`/inventory/${itemId}`);
+}
+
+export async function retireItemUnit(itemId: string, unitId: string) {
+  await prisma.itemUnit.update({ where: { id: unitId }, data: { active: false } });
+  revalidatePath(`/inventory/${itemId}`);
+}

@@ -59,7 +59,7 @@ export function PhotoDropzone({ name = "photos", label = "Add photos" }: { name?
       {previews.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {previews.map((src, i) => (
-            <img key={i} src={src} alt="" className="h-16 w-16 rounded-lg object-cover shadow-sm" />
+            <img key={i} src={src} alt="" className="h-16 w-16 rounded-lg bg-brand-blush/30 object-contain shadow-sm" />
           ))}
         </div>
       )}

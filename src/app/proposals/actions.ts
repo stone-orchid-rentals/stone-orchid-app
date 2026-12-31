@@ -124,6 +124,7 @@ export async function acceptProposal(proposalId: string, optionId: string) {
     });
     if (existingContract) redirect(`/contracts/${existingContract.id}/sign`);
   }
+  if (proposal.status === "DRAFT") throw new Error("This proposal hasn't been sent yet.");
 
   const option = proposal.options.find((o) => o.id === optionId);
   if (!option) throw new Error("Option not found");

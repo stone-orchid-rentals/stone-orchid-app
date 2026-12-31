@@ -11,22 +11,32 @@ const COOLDOWN_DAYS: Record<ReminderType, number> = {
   DELIVERY_UPCOMING: 1,
   RETURN_DUE: 1,
   REVIEW_REQUEST: 365, // effectively once ever per booking
+  INQUIRY_FOLLOWUP: 4,
+  PROPOSAL_FOLLOWUP: 4,
 };
 
 const REVIEW_REQUEST_DELAY_DAYS = 3;
+const INQUIRY_FOLLOWUP_DELAY_DAYS = 2;
+const PROPOSAL_FOLLOWUP_DELAY_DAYS = 3;
+
+const APP_BASE_URL = process.env.APP_BASE_URL ?? "https://stone-orchid-rentals.netlify.app";
 
 type DueReminder = {
-  bookingId: string;
+  bookingId?: string;
+  proposalId?: string;
   type: ReminderType;
   recipientEmail?: string;
   subject: string;
   body: string;
 };
 
-async function wasRemindedRecently(bookingId: string, type: ReminderType): Promise<boolean> {
+async function wasRemindedRecently(
+  target: { bookingId?: string; proposalId?: string },
+  type: ReminderType,
+): Promise<boolean> {
   const cutoff = new Date(Date.now() - COOLDOWN_DAYS[type] * DAY_MS);
   const recent = await prisma.reminder.findFirst({
-    where: { bookingId, type, createdAt: { gte: cutoff } },
+    where: { ...target, type, createdAt: { gte: cutoff } },
   });
   return recent !== null;
 }
@@ -39,10 +49,13 @@ async function wasRemindedRecently(bookingId: string, type: ReminderType): Promi
  * - Event end date has passed and items haven't been marked returned
  */
 export async function computeDueReminders(now: Date = new Date()): Promise<DueReminder[]> {
-  const [bookings, organization] = await Promise.all([
+  const [bookings, proposals, organization] = await Promise.all([
     prisma.booking.findMany({
       where: { organizationId: DEFAULT_ORG_ID, status: { notIn: ["CANCELLED"] } },
       include: { client: true, contracts: true, invoices: true },
+    }),
+    prisma.proposal.findMany({
+      where: { organizationId: DEFAULT_ORG_ID, status: "SENT" },
     }),
     prisma.organization.findUniqueOrThrow({ where: { id: DEFAULT_ORG_ID } }),
   ]);
@@ -53,13 +66,30 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
     const daysUntilStart = (booking.startDate.getTime() - now.getTime()) / DAY_MS;
     const daysSinceEnd = (now.getTime() - booking.endDate.getTime()) / DAY_MS;
 
+    // Stale inquiry: still just an INQUIRY a couple days after coming in,
+    // with no proposal/contract sent yet — nudge the lead before they go cold.
+    const daysSinceCreated = (now.getTime() - booking.createdAt.getTime()) / DAY_MS;
+    if (
+      booking.status === "INQUIRY" &&
+      daysSinceCreated >= INQUIRY_FOLLOWUP_DELAY_DAYS &&
+      !(await wasRemindedRecently({ bookingId: booking.id }, "INQUIRY_FOLLOWUP"))
+    ) {
+      due.push({
+        bookingId: booking.id,
+        type: "INQUIRY_FOLLOWUP",
+        recipientEmail: booking.client.email ?? undefined,
+        subject: `Still thinking about ${booking.eventName ?? "your event"}?`,
+        body: `Hi ${booking.client.name}, just following up on your rental inquiry — we'd love to help bring your event together. Let us know if you have any questions or would like a proposal.`,
+      });
+    }
+
     // Contract sent but not signed for 3+ days
     const latestContract = booking.contracts[booking.contracts.length - 1];
     if (
       latestContract &&
       latestContract.status === "SENT" &&
       (now.getTime() - latestContract.createdAt.getTime()) / DAY_MS >= COOLDOWN_DAYS.CONTRACT_UNSIGNED &&
-      !(await wasRemindedRecently(booking.id, "CONTRACT_UNSIGNED"))
+      !(await wasRemindedRecently({ bookingId: booking.id }, "CONTRACT_UNSIGNED"))
     ) {
       due.push({
         bookingId: booking.id,
@@ -76,7 +106,7 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
       unpaidInvoice &&
       daysUntilStart <= 7 &&
       daysUntilStart >= 0 &&
-      !(await wasRemindedRecently(booking.id, "PAYMENT_DUE"))
+      !(await wasRemindedRecently({ bookingId: booking.id }, "PAYMENT_DUE"))
     ) {
       due.push({
         bookingId: booking.id,
@@ -93,7 +123,7 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
       daysUntilStart <= 2 &&
       daysUntilStart >= 0 &&
       (booking.status === "CONTRACT_SIGNED" || booking.status === "PAID") &&
-      !(await wasRemindedRecently(booking.id, "DELIVERY_UPCOMING"))
+      !(await wasRemindedRecently({ bookingId: booking.id }, "DELIVERY_UPCOMING"))
     ) {
       due.push({
         bookingId: booking.id,
@@ -107,7 +137,7 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
     if (
       booking.status === "DELIVERED" &&
       daysSinceEnd >= 0 &&
-      !(await wasRemindedRecently(booking.id, "RETURN_DUE"))
+      !(await wasRemindedRecently({ bookingId: booking.id }, "RETURN_DUE"))
     ) {
       due.push({
         bookingId: booking.id,
@@ -121,7 +151,7 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
     if (
       booking.status === "RETURNED" &&
       daysSinceEnd >= REVIEW_REQUEST_DELAY_DAYS &&
-      !(await wasRemindedRecently(booking.id, "REVIEW_REQUEST"))
+      !(await wasRemindedRecently({ bookingId: booking.id }, "REVIEW_REQUEST"))
     ) {
       const eventLabel = booking.eventName ?? "your event";
       const linkLine = organization.reviewLink
@@ -137,10 +167,27 @@ export async function computeDueReminders(now: Date = new Date()): Promise<DueRe
     }
   }
 
+  for (const proposal of proposals) {
+    const daysSinceSent = (now.getTime() - proposal.updatedAt.getTime()) / DAY_MS;
+    if (
+      daysSinceSent >= PROPOSAL_FOLLOWUP_DELAY_DAYS &&
+      !(await wasRemindedRecently({ proposalId: proposal.id }, "PROPOSAL_FOLLOWUP"))
+    ) {
+      const viewUrl = `${APP_BASE_URL}/proposals/${proposal.id}/view`;
+      due.push({
+        proposalId: proposal.id,
+        type: "PROPOSAL_FOLLOWUP",
+        recipientEmail: proposal.clientEmail ?? undefined,
+        subject: `Just checking in — your proposal for ${proposal.eventName ?? "your event"}`,
+        body: `Hi ${proposal.clientName}, wanted to check whether you've had a chance to look over your rental proposal. You can review and select a package here: ${viewUrl}. Happy to answer any questions!`,
+      });
+    }
+  }
+
   return due;
 }
 
-export type RunResult = { bookingId: string; type: ReminderType; wasSent: boolean };
+export type RunResult = { bookingId?: string; proposalId?: string; type: ReminderType; wasSent: boolean };
 
 /** Computes due reminders, sends/simulates each, and logs them to prevent re-firing within the cooldown. */
 export async function runReminders(): Promise<RunResult[]> {
@@ -155,6 +202,7 @@ export async function runReminders(): Promise<RunResult[]> {
     await prisma.reminder.create({
       data: {
         bookingId: r.bookingId,
+        proposalId: r.proposalId,
         type: r.type,
         recipientEmail: r.recipientEmail,
         subject: r.subject,
@@ -163,7 +211,7 @@ export async function runReminders(): Promise<RunResult[]> {
       },
     });
 
-    results.push({ bookingId: r.bookingId, type: r.type, wasSent });
+    results.push({ bookingId: r.bookingId, proposalId: r.proposalId, type: r.type, wasSent });
   }
 
   return results;

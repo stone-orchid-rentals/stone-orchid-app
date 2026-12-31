@@ -251,6 +251,47 @@ Remaining open items across the whole build, collected in one place:
   per-user accounts; fine for a small team, worth revisiting if that
   changes.
 
+## Phase 8 (done): real inventory import, HoneyBook-style item picker, G&G Corner partner portal
+- **Real inventory**: imported the live catalog from stoneorchidrentals.com
+  (36 items with real photos, via Squarespace's `?format=json-pretty` JSON
+  API on each collection page) — quantities/pricing are still placeholders
+  for staff to fill in by hand.
+- **Visual item picker** (`src/components/ItemPicker.tsx`, also used in
+  `/book`): photo grid with search + category filter, replacing the old
+  plain `<select>` dropdown everywhere staff pick items for a proposal or
+  booking.
+- Image-crop sweep: every product photo across the app (inventory, catalog,
+  proposals, bookings, photo-upload previews) switched from `object-cover`
+  (cropped) to `object-contain` on a soft blush backdrop.
+- Accounting CSV export (`/reports/revenue` → "Export for accounting").
+- **Delivery & pickup day view** (`/deliveries`): a per-day list of what's
+  going out and what's coming back, with a packing-list link for each.
+- Empty states: a shared `EmptyState` component, applied to every top-level
+  "first load" list page (bookings, clients, proposals, homepage, reminders,
+  deliveries).
+- **Per-unit asset tagging**: `ItemUnit`/`BookingItemUnit` models let staff
+  tag individual physical pieces (e.g. "Chair #14") with their own condition
+  and assign specific tagged units to a booking, surfaced on the packing
+  list.
+- **Lead-nurture reminders**: the existing reminder system now also covers
+  stale inquiries (2+ days, no response) and sent-but-unanswered proposals
+  (3+ days), not just booking-lifecycle reminders.
+- **G&G Corner** (`/partner`, gated by its own `PARTNER_PASSWORD`): a
+  referral partner (e.g. a florist who books your inventory alongside her
+  own packages) enters her own weddings directly — marked Tentative or
+  Final, with a live-availability item picker (`getMinAvailableQtyBulk` in
+  `src/lib/availability.ts`, counting both real bookings and other partner
+  holds against the total) and a pricing-notes field. Her entries show on
+  the staff calendar (🌸, dashed = tentative); once Final, "Convert to
+  proposal" turns it into a normal staff `Proposal` pre-filled with her
+  items, which staff then price/send like any other. Final-and-unconverted
+  entries also surface on the homepage so none get missed.
+- Verified end-to-end in the dev server for each item above; all test data
+  cleaned up afterward.
+- **To use G&G Corner**: set `PARTNER_PASSWORD` in `.env` (and in Netlify
+  for production) before sharing the `/partner` link with the partner — see
+  the comment next to `APP_PASSWORD` in `.env`.
+
 ## Squarespace integration (ongoing, not a separate phase)
 Squarespace's own form webhooks only work for form/newsletter/cover-page
 blocks and need Zapier as a relay even then — no native "new submission"

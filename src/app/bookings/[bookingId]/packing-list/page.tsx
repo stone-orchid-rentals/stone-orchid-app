@@ -15,7 +15,10 @@ export default async function PackingListPage({
     where: { id: bookingId },
     include: {
       client: true,
-      items: { include: { item: true }, orderBy: { item: { category: "asc" } } },
+      items: {
+        include: { item: true, unitAssignments: { include: { itemUnit: true } } },
+        orderBy: { item: { category: "asc" } },
+      },
     },
   });
   if (!booking) notFound();
@@ -80,6 +83,11 @@ export default async function PackingListPage({
                     <span className="print:inline-block print:h-3 print:w-3 print:border print:border-black" aria-hidden />
                     {bi.item.name}
                     {bi.item.category && <span className="text-gray-400"> ({bi.item.category})</span>}
+                    {bi.unitAssignments.length > 0 && (
+                      <span className="text-xs text-brand-gold">
+                        [{bi.unitAssignments.map((a) => a.itemUnit.tag).join(", ")}]
+                      </span>
+                    )}
                   </span>
                   <span className="font-medium text-brand-plum print:text-black">x{bi.quantity}</span>
                 </li>

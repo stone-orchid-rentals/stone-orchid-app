@@ -5,6 +5,7 @@ import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
 import { computeDueReminders } from "@/lib/reminders";
 import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
+import { EmptyState } from "@/components/EmptyState";
 
 const ATTENTION_LABEL: Record<string, string> = {
   CONTRACT_UNSIGNED: "Contract awaiting signature",
@@ -48,7 +49,7 @@ export default async function Home() {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
-  const [itemCount, bookingCount, activeCount, upcoming, paidThisMonth, attention] = await Promise.all([
+  const [itemCount, bookingCount, activeCount, upcoming, paidThisMonth, attention, readyPartnerBookings] = await Promise.all([
     prisma.item.count({ where: { organizationId: DEFAULT_ORG_ID, active: true } }),
     prisma.booking.count({ where: { organizationId: DEFAULT_ORG_ID } }),
     prisma.booking.count({
@@ -68,11 +69,18 @@ export default async function Home() {
       },
     }),
     computeDueReminders(now),
+    prisma.partnerBooking.findMany({
+      where: { organizationId: DEFAULT_ORG_ID, status: "FINAL", convertedProposalId: null },
+      orderBy: { startDate: "asc" },
+    }),
   ]);
 
   const revenueThisMonth = paidThisMonth.reduce((sum, inv) => sum + Number(inv.amountPaid), 0);
 
-  const bookingIds = [...new Set(attention.map((a) => a.bookingId))];
+  const bookingAttention = attention.filter(
+    (a): a is typeof a & { bookingId: string } => a.bookingId !== undefined,
+  );
+  const bookingIds = [...new Set(bookingAttention.map((a) => a.bookingId))];
   const attentionBookings = bookingIds.length
     ? await prisma.booking.findMany({
         where: { id: { in: bookingIds } },
@@ -126,11 +134,11 @@ export default async function Home() {
         </Link>
       </div>
 
-      {attention.length > 0 && (
+      {bookingAttention.length > 0 && (
         <div>
           <h2 className="mb-3 font-brand-heading text-lg font-medium text-brand-plum">Needs your attention</h2>
           <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-            {attention.map((a, i) => {
+            {bookingAttention.map((a, i) => {
               const booking = bookingById.get(a.bookingId);
               return (
                 <li key={`${a.bookingId}-${a.type}-${i}`} className="flex items-center justify-between p-4 transition-colors hover:bg-brand-blush/30">
@@ -150,10 +158,44 @@ export default async function Home() {
         </div>
       )}
 
+      {readyPartnerBookings.length > 0 && (
+        <div>
+          <h2 className="mb-3 font-brand-heading text-lg font-medium text-brand-plum">G&amp;G Corner — ready to convert</h2>
+          <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
+            {readyPartnerBookings.map((b) => (
+              <li key={b.id} className="flex items-center justify-between p-4 transition-colors hover:bg-brand-blush/30">
+                <Link href={`/partner/${b.id}`} className="font-medium text-brand-plum hover:underline">
+                  {b.eventName || b.clientName}
+                </Link>
+                <span className="rounded-full bg-brand-gold px-2.5 py-0.5 text-xs font-medium text-white">
+                  Final · {b.startDate.toISOString().slice(0, 10)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div>
         <h2 className="mb-3 font-brand-heading text-lg font-medium text-brand-plum">Upcoming bookings</h2>
         <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-          {upcoming.length === 0 && <li className="p-4 text-gray-500">No bookings yet.</li>}
+          {upcoming.length === 0 && (
+            <li>
+              <EmptyState
+                icon={
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                    <path
+                      d="M8 4v2M16 4v2M4 9h16M6 6h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                }
+                title="No upcoming bookings"
+                hint="Send a proposal or create a booking to see it here."
+              />
+            </li>
+          )}
           {upcoming.map((b) => (
             <li key={b.id} className="flex items-center justify-between p-4 transition-colors hover:bg-brand-blush/30">
               <Link href={`/bookings/${b.id}`} className="font-medium text-brand-plum hover:underline">

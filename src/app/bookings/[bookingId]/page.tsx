@@ -5,6 +5,7 @@ import { generateContract } from "./contract-actions";
 import { generateInvoice } from "./invoice-actions";
 import { markDelivered, markReturned } from "./delivery-actions";
 import { setDepositAmount, refundDeposit, forfeitDeposit } from "./deposit-actions";
+import { setBookingItemUnits } from "./unit-actions";
 import { StaffNav } from "@/components/staff-nav";
 import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
 
@@ -16,7 +17,15 @@ export default async function BookingDetailPage({
   const { bookingId } = await params;
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    include: { client: true, items: { include: { item: { include: { images: { orderBy: { sortOrder: "asc" } } } } } } },
+    include: {
+      client: true,
+      items: {
+        include: {
+          item: { include: { images: { orderBy: { sortOrder: "asc" } }, units: { where: { active: true }, orderBy: { tag: "asc" } } } },
+          unitAssignments: true,
+        },
+      },
+    },
   });
   if (!booking) notFound();
 
@@ -149,19 +158,50 @@ export default async function BookingDetailPage({
       <div>
         <h2 className="mb-2 font-brand-heading font-medium text-brand-plum">Items</h2>
         <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-          {booking.items.map((bi) => (
-            <li key={bi.id} className="flex items-center justify-between p-3 text-sm">
-              <span className="flex items-center gap-2.5">
-                {bi.item.images[0] ? (
-                  <img src={bi.item.images[0].url} alt="" className="h-9 w-9 rounded-md object-cover" />
-                ) : (
-                  <span className="h-9 w-9 rounded-md bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+          {booking.items.map((bi) => {
+            const assignedIds = new Set(bi.unitAssignments.map((a) => a.itemUnitId));
+            return (
+              <li key={bi.id} className="p-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2.5">
+                    {bi.item.images[0] ? (
+                      <img src={bi.item.images[0].url} alt="" className="h-9 w-9 rounded-md bg-brand-blush/30 object-contain" />
+                    ) : (
+                      <span className="h-9 w-9 rounded-md bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
+                    )}
+                    {bi.item.name}
+                  </span>
+                  <span className="text-gray-500">x{bi.quantity}</span>
+                </div>
+                {bi.item.units.length > 0 && (
+                  <details className="mt-2 ml-11">
+                    <summary className="cursor-pointer text-xs text-brand-plum/70 hover:text-brand-plum">
+                      {assignedIds.size > 0
+                        ? `${assignedIds.size} specific unit${assignedIds.size === 1 ? "" : "s"} assigned`
+                        : "Assign specific units"}
+                    </summary>
+                    <form action={setBookingItemUnits.bind(null, booking.id, bi.id)} className="mt-2 flex flex-wrap items-center gap-2">
+                      {bi.item.units.map((unit) => (
+                        <label
+                          key={unit.id}
+                          className="flex items-center gap-1.5 rounded-full border border-brand-plum/20 px-2.5 py-1 text-xs text-brand-plum"
+                        >
+                          <input type="checkbox" name="unitId" value={unit.id} defaultChecked={assignedIds.has(unit.id)} />
+                          {unit.tag}
+                        </label>
+                      ))}
+                      <button
+                        type="submit"
+                        className="rounded-full bg-brand-plum px-3 py-1 text-xs text-white hover:bg-brand-plum-light"
+                      >
+                        Save
+                      </button>
+                    </form>
+                  </details>
                 )}
-                {bi.item.name}
-              </span>
-              <span className="text-gray-500">x{bi.quantity}</span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
 

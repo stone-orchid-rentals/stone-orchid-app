@@ -22,11 +22,11 @@ export function ImageCarousel({
   }
 
   return (
-    <div className={`group relative w-full overflow-hidden ${className}`}>
+    <div className={`group relative w-full overflow-hidden bg-gradient-to-br from-brand-blush/60 to-brand-gold-light/20 ${className}`}>
       <img
         src={images[index]}
         alt={alt}
-        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
       />
       {images.length > 1 && (
         <>

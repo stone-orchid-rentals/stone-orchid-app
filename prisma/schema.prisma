@@ -42,6 +42,7 @@ model Organization {
   bankTransactions BankTransaction[]
   proposals        Proposal[]
   expenses         Expense[]
+  partnerBookings  PartnerBooking[]
 }
 
 // A business expense (supplies, repairs, storage rent, etc), tracked so
@@ -109,7 +110,9 @@ model Item {
 
   bookingItems         BookingItem[]
   proposalOptionItems  ProposalOptionItem[]
+  partnerBookingItems  PartnerBookingItem[]
   images               ItemImage[]
+  units                ItemUnit[]
 
   @@index([organizationId])
 }
@@ -119,6 +122,41 @@ enum ItemCondition {
   NEEDS_CLEANING
   NEEDS_REPAIR
   RETIRED
+}
+
+// A specific physical piece of an Item (e.g. "Chair #14"), tracked
+// individually so condition and damage history follow the actual unit
+// rather than the item type as a whole. Optional: items with just a
+// qtyTotal and no units behave exactly as before.
+model ItemUnit {
+  id             String        @id @default(cuid())
+  itemId         String
+  item           Item          @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tag            String
+  condition      ItemCondition @default(GOOD)
+  conditionNotes String?
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  assignments BookingItemUnit[]
+
+  @@unique([itemId, tag])
+  @@index([itemId])
+}
+
+// Which specific ItemUnit(s) went out on a given BookingItem — lets a
+// packing list and return inspection reference the exact physical piece.
+model BookingItemUnit {
+  id            String      @id @default(cuid())
+  bookingItemId String
+  bookingItem   BookingItem @relation(fields: [bookingItemId], references: [id], onDelete: Cascade)
+  itemUnitId    String
+  itemUnit      ItemUnit    @relation(fields: [itemUnitId], references: [id])
+  assignedAt    DateTime    @default(now())
+
+  @@unique([bookingItemId, itemUnitId])
+  @@index([itemUnitId])
 }
 
 model Client {
@@ -218,6 +256,8 @@ model BookingItem {
   item      Item    @relation(fields: [itemId], references: [id])
   quantity  Int     @default(1)
 
+  unitAssignments BookingItemUnit[]
+
   @@index([itemId])
   @@index([bookingId])
 }
@@ -292,16 +332,22 @@ enum ReminderType {
   DELIVERY_UPCOMING
   RETURN_DUE
   REVIEW_REQUEST
+  INQUIRY_FOLLOWUP
+  PROPOSAL_FOLLOWUP
 }
 
-// A log of automated reminders sent (or simulated) for a booking, so the
-// same reminder isn't fired again every time the scheduler runs. `wasSent`
-// is false when no email provider is configured and the reminder was only
+// A log of automated reminders sent (or simulated), so the same reminder
+// isn't fired again every time the scheduler runs. Tied to a Booking for
+// post-booking reminders, or a Proposal for pre-booking lead-nurture
+// follow-ups (a lead may not have a Booking yet). `wasSent` is false when
+// no email provider is configured and the reminder was only
 // recorded/simulated rather than actually emailed.
 model Reminder {
   id             String       @id @default(cuid())
-  bookingId      String
-  booking        Booking      @relation(fields: [bookingId], references: [id])
+  bookingId      String?
+  booking        Booking?     @relation(fields: [bookingId], references: [id])
+  proposalId     String?
+  proposal       Proposal?    @relation(fields: [proposalId], references: [id])
   type           ReminderType
   recipientEmail String?
   subject        String
@@ -310,6 +356,7 @@ model Reminder {
   createdAt      DateTime     @default(now())
 
   @@index([bookingId, type])
+  @@index([proposalId, type])
 }
 
 // A bank transaction imported from a CSV statement export, for matching
@@ -369,9 +416,65 @@ model Proposal {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  options ProposalOption[]
+  options   ProposalOption[]
+  reminders Reminder[]
+  partnerBookings PartnerBooking[]
 
   @@index([organizationId])
+}
+
+enum PartnerBookingStatus {
+  TENTATIVE
+  FINAL
+}
+
+// A wedding/event a referral partner (e.g. a florist who sells her own
+// packages and books our inventory alongside them) enters herself through
+// her own small portal, so she and staff don't have to go back and forth to
+// hold a date. Kept separate from Booking/Proposal since the partner isn't a
+// client — once she marks it FINAL, staff converts it into a real Proposal
+// to invoice and collect payment (see convertPartnerBooking).
+model PartnerBooking {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  clientName String
+  eventName  String?
+  venue      String?
+  startDate  DateTime
+  endDate    DateTime
+
+  status        PartnerBookingStatus @default(TENTATIVE)
+  pricingNotes  String?
+  notes         String?
+
+  // Only meaningful while TENTATIVE: once past, the hold stops counting
+  // against availability so it can't tie up inventory indefinitely. Finalized
+  // weddings are a real commitment and never expire.
+  holdExpiresAt DateTime?
+
+  convertedProposalId String?   @unique
+  convertedProposal   Proposal? @relation(fields: [convertedProposalId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items PartnerBookingItem[]
+
+  @@index([organizationId])
+}
+
+model PartnerBookingItem {
+  id               String         @id @default(cuid())
+  partnerBookingId String
+  partnerBooking   PartnerBooking @relation(fields: [partnerBookingId], references: [id], onDelete: Cascade)
+  itemId           String
+  item             Item           @relation(fields: [itemId], references: [id])
+  quantity         Int            @default(1)
+
+  @@index([partnerBookingId])
+  @@index([itemId])
 }
 
 // One selectable package within a proposal (e.g. "Essential", "Deluxe").

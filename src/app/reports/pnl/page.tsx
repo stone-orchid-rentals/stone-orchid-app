@@ -4,6 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { ReportsNav } from "@/components/ReportsNav";
 
 function monthKey(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -58,6 +59,8 @@ export default async function PnlReportPage() {
             Manage expenses →
           </Link>
         </div>
+
+        <ReportsNav active="/reports/pnl" />
 
         <div className="grid grid-cols-3 gap-4">
           <div className="app-card p-5 text-center">

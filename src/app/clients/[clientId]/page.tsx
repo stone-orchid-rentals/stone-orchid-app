@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { addClientNote, updateClientInfo, mergeClient } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
+import { initialsOf } from "@/lib/initials";
 
 export default async function ClientDetailPage({
   params,
@@ -40,7 +41,12 @@ export default async function ClientDetailPage({
       <main className="mx-auto max-w-2xl space-y-6 p-8">
       <div className="app-gradient-plum relative flex items-center justify-between overflow-hidden rounded-2xl p-6 text-white shadow-[0_20px_40px_-20px_rgba(54,23,34,0.6)]">
         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand-gold-light/20 blur-2xl" />
-        <h1 className="relative font-brand-heading text-2xl font-semibold">{client.name}</h1>
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 font-brand-heading text-base font-semibold text-brand-gold-light ring-2 ring-white/20">
+            {initialsOf(client.name)}
+          </div>
+          <h1 className="font-brand-heading text-2xl font-semibold">{client.name}</h1>
+        </div>
         <Link href="/clients" className="relative text-sm text-white/70 transition-colors hover:text-white">
           ← All clients
         </Link>

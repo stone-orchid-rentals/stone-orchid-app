@@ -1,9 +1,9 @@
 export const dynamic = "force-dynamic";
 
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { StaffNav } from "@/components/staff-nav";
+import { ReportsNav } from "@/components/ReportsNav";
 
 export default async function RevenueReportPage() {
   const invoices = await prisma.invoice.findMany({
@@ -50,10 +50,17 @@ export default async function RevenueReportPage() {
           <p className="relative text-sm text-white/70">
             Cash collected by month, from paid invoices.
           </p>
-          <Link href="/reports/pnl" className="relative mt-2 inline-block text-sm text-white/70 underline hover:text-white">
-            View full Profit &amp; Loss →
-          </Link>
+          <div className="relative mt-2">
+            <a
+              href="/reports/revenue/export"
+              className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-white/20"
+            >
+              ↓ Export for accounting (CSV)
+            </a>
+          </div>
         </div>
+
+        <ReportsNav active="/reports/revenue" />
 
         <div className="grid grid-cols-3 gap-4">
           <div className="app-card p-5 text-center">

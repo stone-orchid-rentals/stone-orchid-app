@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { addOption, deleteOption, addOptionItem, removeOptionItem, sendProposal } from "../actions";
 import { StaffNav } from "@/components/staff-nav";
+import { ItemPicker } from "@/components/ItemPicker";
 
 const STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-gray-100 text-gray-600",
@@ -159,7 +160,7 @@ export default async function ProposalBuilderPage({
                     <li key={oi.id} className="flex items-center justify-between p-3">
                       <span className="flex items-center gap-2.5">
                         {oi.item.images[0] ? (
-                          <img src={oi.item.images[0].url} alt="" className="h-8 w-8 rounded-md object-cover" />
+                          <img src={oi.item.images[0].url} alt="" className="h-8 w-8 rounded-md bg-brand-blush/30 object-contain" />
                         ) : (
                           <span className="h-8 w-8 rounded-md bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
                         )}
@@ -184,29 +185,17 @@ export default async function ProposalBuilderPage({
                 {proposal.status !== "ACCEPTED" && (
                   <form
                     action={addOptionItem.bind(null, proposal.id, option.id)}
-                    className="flex items-center gap-2 border-t border-brand-plum/10 p-3 text-sm"
+                    className="border-t border-brand-plum/10 p-3 text-sm"
                   >
-                    <select name="itemId" required className="flex-1 rounded-lg border border-brand-plum/20 p-2">
-                      <option value="">Add an item…</option>
-                      {items.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name} {item.dailyRate ? `($${item.dailyRate}/day)` : "(no rate)"}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      name="quantity"
-                      type="number"
-                      defaultValue={1}
-                      min={1}
-                      className="w-20 rounded-lg border border-brand-plum/20 p-2"
+                    <ItemPicker
+                      items={items.map((item) => ({
+                        id: item.id,
+                        name: item.name,
+                        category: item.category,
+                        dailyRate: item.dailyRate ? item.dailyRate.toString() : null,
+                        imageUrl: item.imageUrl,
+                      }))}
                     />
-                    <button
-                      type="submit"
-                      className="rounded-full border border-brand-plum/20 px-3.5 py-2 text-brand-plum hover:bg-brand-blush/40"
-                    >
-                      Add
-                    </button>
                   </form>
                 )}
               </div>

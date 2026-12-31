@@ -99,7 +99,7 @@ export function BulkPhotoUpload({ items }: { items: ItemOption[] }) {
         <div className="space-y-2">
           {rows.map((row, i) => (
             <div key={i} className="flex items-center gap-3 rounded-xl border border-brand-plum/10 bg-brand-cream/40 p-2">
-              <img src={row.previewUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
+              <img src={row.previewUrl} alt="" className="h-12 w-12 rounded-lg bg-white object-contain" />
               <div className="flex-1 truncate text-xs text-gray-500">{row.file.name}</div>
               <select
                 value={row.itemId}

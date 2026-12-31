@@ -58,6 +58,15 @@ export default async function CalendarPage({
     orderBy: { startDate: "asc" },
   });
 
+  const partnerBookings = await prisma.partnerBooking.findMany({
+    where: {
+      organizationId: DEFAULT_ORG_ID,
+      startDate: { lte: gridEnd },
+      endDate: { gte: gridStart },
+    },
+    orderBy: { startDate: "asc" },
+  });
+
   const days: Date[] = [];
   for (let i = 0; i < 42; i++) {
     const d = new Date(gridStart);
@@ -99,6 +108,7 @@ export default async function CalendarPage({
               const dayKey = day.toISOString().slice(0, 10);
               const inMonth = day.getUTCMonth() === month;
               const dayBookings = bookings.filter((b) => b.startDate <= day && b.endDate >= day);
+              const dayPartnerBookings = partnerBookings.filter((b) => b.startDate <= day && b.endDate >= day);
               const isToday = dayKey === todayKey;
 
               return (
@@ -126,6 +136,18 @@ export default async function CalendarPage({
                     {dayBookings.length > 3 && (
                       <div className="text-[10px] text-gray-400">+{dayBookings.length - 3} more</div>
                     )}
+                    {dayPartnerBookings.map((b) => (
+                      <Link
+                        key={b.id}
+                        href={`/partner/${b.id}`}
+                        className={`block truncate rounded border px-1.5 py-0.5 text-brand-plum ${
+                          b.status === "FINAL" ? "border-brand-gold bg-brand-gold-light/30" : "border-dashed border-brand-gold/60 bg-brand-blush/40"
+                        }`}
+                        title={`${b.eventName || b.clientName} — G&G Corner (${b.status})`}
+                      >
+                        🌸 {b.eventName || b.clientName}
+                      </Link>
+                    ))}
                   </div>
                 </div>
               );
@@ -140,6 +162,9 @@ export default async function CalendarPage({
               {status.replace(/_/g, " ")}
             </span>
           ))}
+          <span className="flex items-center gap-1.5">
+            🌸 G&amp;G Corner (dashed = tentative)
+          </span>
         </div>
       </main>
     </>

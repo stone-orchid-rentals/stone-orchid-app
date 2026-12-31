@@ -10,8 +10,8 @@ export function ImageGallery({ itemId, images }: { itemId: string; images: Galle
       <h2 className="mb-2 text-sm font-medium text-gray-600">Photo gallery ({images.length})</h2>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {images.map((img, i) => (
-          <div key={img.id} className="group relative overflow-hidden rounded-xl border border-brand-plum/10">
-            <img src={img.url} alt="" className="h-28 w-full object-cover" />
+          <div key={img.id} className="group relative overflow-hidden rounded-xl border border-brand-plum/10 bg-brand-blush/20">
+            <img src={img.url} alt="" className="h-28 w-full object-contain p-2" />
             {i === 0 && (
               <span className="absolute left-1.5 top-1.5 rounded-full bg-brand-plum/80 px-2 py-0.5 text-[10px] font-medium text-white">
                 Cover

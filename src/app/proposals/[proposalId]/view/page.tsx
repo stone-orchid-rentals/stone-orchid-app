@@ -27,7 +27,7 @@ export default async function ProposalViewPage({
       },
     },
   });
-  if (!proposal) notFound();
+  if (!proposal || proposal.status === "DRAFT") notFound();
 
   const days = rentalDays(proposal.startDate, proposal.endDate);
   const firstName = proposal.clientName?.split(/[\s&,]+/)[0] || proposal.clientName;
@@ -89,7 +89,7 @@ export default async function ProposalViewPage({
                 {option.items.map((oi) => (
                   <div key={oi.id} className="flex items-center gap-3">
                     {oi.item.images[0] ? (
-                      <img src={oi.item.images[0].url} alt={oi.item.name} className="h-10 w-10 rounded-lg object-cover" />
+                      <img src={oi.item.images[0].url} alt={oi.item.name} className="h-10 w-10 rounded-lg bg-brand-blush/30 object-contain" />
                     ) : (
                       <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
                     )}

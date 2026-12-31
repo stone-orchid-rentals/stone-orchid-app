@@ -71,7 +71,7 @@ export function RequestClient({ items, error }: { items: ItemInfo[]; error?: boo
             >
               <div className="flex items-center gap-3">
                 {item!.imageUrl ? (
-                  <img src={item!.imageUrl} alt={item!.name} className="h-10 w-10 rounded-lg object-cover" />
+                  <img src={item!.imageUrl} alt={item!.name} className="h-10 w-10 rounded-lg bg-brand-blush/30 object-contain" />
                 ) : (
                   <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-brand-blush to-brand-gold-light/40" />
                 )}

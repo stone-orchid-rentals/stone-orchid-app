@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { DEFAULT_ORG_ID } from "@/lib/org";
 import { createProposal } from "./actions";
 import { StaffNav } from "@/components/staff-nav";
+import { EmptyState } from "@/components/EmptyState";
 
 const STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-gray-100 text-gray-600",
@@ -95,7 +96,23 @@ export default async function ProposalsPage() {
         </details>
 
         <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
-          {proposals.length === 0 && <li className="p-4 text-sm text-gray-500">No proposals yet.</li>}
+          {proposals.length === 0 && (
+            <li>
+              <EmptyState
+                icon={
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.75}>
+                    <path
+                      d="M9 12h6M9 16h4M8 4h8a2 2 0 012 2v14l-4-2-2 2-2-2-4 2V6a2 2 0 012-2z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                }
+                title="No proposals yet"
+                hint="Create one above to start building rental packages for a client."
+              />
+            </li>
+          )}
           {proposals.map((p) => (
             <li key={p.id}>
               <Link
