@@ -22,10 +22,26 @@ const CONDITION_STYLES: Record<string, string> = {
   RETIRED: "bg-gray-100 text-gray-600",
 };
 
-export default async function InventoryPage() {
+export default async function InventoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string }>;
+}) {
+  const { q, category } = await searchParams;
   const items = await prisma.item.findMany({
-    where: { organizationId: DEFAULT_ORG_ID, active: true },
+    where: {
+      organizationId: DEFAULT_ORG_ID,
+      active: true,
+      ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
+      ...(category ? { category } : {}),
+    },
     orderBy: [{ category: "asc" }, { name: "asc" }],
+  });
+  const allCategories = await prisma.item.findMany({
+    where: { organizationId: DEFAULT_ORG_ID, active: true },
+    select: { category: true },
+    distinct: ["category"],
+    orderBy: { category: "asc" },
   });
 
   const start = toDateOnly(new Date());
@@ -77,6 +93,36 @@ export default async function InventoryPage() {
           </Link>
         </div>
       </div>
+
+      <form className="flex flex-wrap gap-2" action="/inventory">
+        <input
+          type="text"
+          name="q"
+          defaultValue={q ?? ""}
+          placeholder="Search items…"
+          className="app-input flex-1 min-w-[200px] rounded-lg border border-brand-plum/15 px-3 py-2 text-sm"
+        />
+        <select
+          name="category"
+          defaultValue={category ?? ""}
+          className="rounded-lg border border-brand-plum/15 px-3 py-2 text-sm"
+        >
+          <option value="">All categories</option>
+          {allCategories.map((c) => (
+            <option key={c.category ?? ""} value={c.category ?? ""}>
+              {c.category}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm font-medium text-white">
+          Search
+        </button>
+        {(q || category) && (
+          <Link href="/inventory" className="self-center text-sm text-brand-plum underline">
+            Clear
+          </Link>
+        )}
+      </form>
 
       {(lowStockItems.length > 0 || needsAttention.length > 0) && (
         <div className="space-y-2">

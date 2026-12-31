@@ -40,6 +40,26 @@ export default async function DeliveriesPage({
 
   const activeStatuses = ["CONTRACT_SENT", "CONTRACT_SIGNED", "PAID", "DELIVERED"] as const;
 
+  const weekStart = toDateOnly(new Date().toISOString().slice(0, 10));
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekBookings = await prisma.booking.findMany({
+    where: {
+      organizationId: DEFAULT_ORG_ID,
+      status: { in: [...activeStatuses] },
+      OR: [
+        { startDate: { gte: weekDays[0], lte: weekDays[6] } },
+        { endDate: { gte: weekDays[0], lte: weekDays[6] } },
+      ],
+    },
+    select: { startDate: true, endDate: true },
+  });
+  const weekCounts = weekDays.map((d) => {
+    const key = d.toISOString().slice(0, 10);
+    const out = weekBookings.filter((b) => b.startDate.toISOString().slice(0, 10) === key).length;
+    const back = weekBookings.filter((b) => b.endDate.toISOString().slice(0, 10) === key).length;
+    return { date: key, out, back };
+  });
+
   const [deliveries, returns] = await Promise.all([
     prisma.booking.findMany({
       where: { organizationId: DEFAULT_ORG_ID, startDate: day, status: { in: [...activeStatuses] } },
@@ -113,6 +133,30 @@ export default async function DeliveriesPage({
               Next →
             </Link>
           </div>
+        </div>
+
+        <div className="app-card flex flex-wrap gap-2 overflow-hidden p-4">
+          {weekCounts.map((wc) => (
+            <Link
+              key={wc.date}
+              href={`/deliveries?date=${wc.date}`}
+              className={`flex-1 min-w-[90px] rounded-lg border px-2 py-2 text-center text-xs transition-colors ${
+                wc.date === day.toISOString().slice(0, 10)
+                  ? "border-brand-plum bg-brand-blush/50"
+                  : "border-brand-plum/10 hover:bg-brand-blush/20"
+              }`}
+            >
+              <div className="font-medium text-brand-plum">
+                {new Date(wc.date + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", day: "numeric", timeZone: "UTC" })}
+              </div>
+              <div className="mt-1 text-gray-500">
+                {wc.out > 0 && <span>{wc.out} out</span>}
+                {wc.out > 0 && wc.back > 0 && " · "}
+                {wc.back > 0 && <span>{wc.back} back</span>}
+                {wc.out === 0 && wc.back === 0 && <span>—</span>}
+              </div>
+            </Link>
+          ))}
         </div>
 
         <div>

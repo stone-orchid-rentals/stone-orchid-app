@@ -256,6 +256,15 @@ model BookingItem {
   item      Item    @relation(fields: [itemId], references: [id])
   quantity  Int     @default(1)
 
+  // Returns reconciliation, filled in on pickup. Null quantityReturned means
+  // it hasn't been checked in yet. Missing/damaged counts come out of the
+  // security deposit; see src/lib/invoice.ts.
+  quantityReturned Int?
+  quantityMissing  Int     @default(0)
+  quantityDamaged  Int     @default(0)
+  returnNotes      String?
+  returnedAt       DateTime?
+
   unitAssignments BookingItemUnit[]
 
   @@index([itemId])

@@ -24,3 +24,24 @@ export async function markReturned(bookingId: string, formData: FormData) {
 
   revalidatePath(`/bookings/${bookingId}`);
 }
+
+/** Records per-item returns reconciliation (what actually came back) for one booking line. */
+export async function recordItemReturn(bookingId: string, bookingItemId: string, formData: FormData) {
+  const quantityReturned = Number(formData.get("quantityReturned") ?? 0);
+  const quantityMissing = Number(formData.get("quantityMissing") ?? 0);
+  const quantityDamaged = Number(formData.get("quantityDamaged") ?? 0);
+  const returnNotes = String(formData.get("itemReturnNotes") ?? "").trim();
+
+  await prisma.bookingItem.update({
+    where: { id: bookingItemId },
+    data: {
+      quantityReturned,
+      quantityMissing,
+      quantityDamaged,
+      returnNotes: returnNotes || undefined,
+      returnedAt: new Date(),
+    },
+  });
+
+  revalidatePath(`/bookings/${bookingId}`);
+}

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { generateContract } from "./contract-actions";
 import { generateInvoice } from "./invoice-actions";
-import { markDelivered, markReturned } from "./delivery-actions";
+import { markDelivered, markReturned, recordItemReturn } from "./delivery-actions";
 import { setDepositAmount, refundDeposit, forfeitDeposit } from "./deposit-actions";
 import { setBookingItemUnits } from "./unit-actions";
 import { StaffNav } from "@/components/staff-nav";
@@ -28,6 +28,12 @@ export default async function BookingDetailPage({
     },
   });
   if (!booking) notFound();
+
+  const canReconcile = booking.status === "DELIVERED" || booking.status === "RETURNED";
+  const deductionTotal = booking.items.reduce((sum, bi) => {
+    const cost = bi.item.replacementCost ? Number(bi.item.replacementCost) : 0;
+    return sum + (bi.quantityMissing + bi.quantityDamaged) * cost;
+  }, 0);
 
   const contracts = await prisma.contract.findMany({
     where: { bookingId },
@@ -199,10 +205,75 @@ export default async function BookingDetailPage({
                     </form>
                   </details>
                 )}
+                {canReconcile && (
+                  <details className="mt-2 ml-11" open={bi.quantityReturned == null}>
+                    <summary className="cursor-pointer text-xs text-brand-plum/70 hover:text-brand-plum">
+                      {bi.quantityReturned != null
+                        ? `Returned ${bi.quantityReturned}/${bi.quantity}${
+                            bi.quantityMissing + bi.quantityDamaged > 0
+                              ? ` · ${bi.quantityMissing} missing, ${bi.quantityDamaged} damaged`
+                              : ""
+                          }`
+                        : "Record what came back"}
+                    </summary>
+                    <form
+                      action={recordItemReturn.bind(null, booking.id, bi.id)}
+                      className="mt-2 grid grid-cols-3 gap-2 text-xs"
+                    >
+                      <label className="space-y-1">
+                        <span className="text-gray-500">Returned OK</span>
+                        <input
+                          name="quantityReturned"
+                          type="number"
+                          min="0"
+                          max={bi.quantity}
+                          defaultValue={bi.quantityReturned ?? bi.quantity}
+                          className="w-full rounded-lg border border-brand-plum/15 p-1.5"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-gray-500">Missing</span>
+                        <input
+                          name="quantityMissing"
+                          type="number"
+                          min="0"
+                          max={bi.quantity}
+                          defaultValue={bi.quantityMissing}
+                          className="w-full rounded-lg border border-brand-plum/15 p-1.5"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-gray-500">Damaged</span>
+                        <input
+                          name="quantityDamaged"
+                          type="number"
+                          min="0"
+                          max={bi.quantity}
+                          defaultValue={bi.quantityDamaged}
+                          className="w-full rounded-lg border border-brand-plum/15 p-1.5"
+                        />
+                      </label>
+                      <input
+                        name="itemReturnNotes"
+                        placeholder="Notes (optional)"
+                        defaultValue={bi.returnNotes ?? ""}
+                        className="col-span-2 rounded-lg border border-brand-plum/15 p-1.5"
+                      />
+                      <button type="submit" className="rounded-lg bg-brand-plum px-2 py-1.5 text-white hover:bg-brand-plum-light">
+                        Save
+                      </button>
+                    </form>
+                  </details>
+                )}
               </li>
             );
           })}
         </ul>
+        {canReconcile && deductionTotal > 0 && (
+          <p className="mt-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+            Suggested deposit deduction for missing/damaged items: <strong>${deductionTotal.toFixed(2)}</strong>
+          </p>
+        )}
       </div>
 
       <div>

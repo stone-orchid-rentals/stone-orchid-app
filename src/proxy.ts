@@ -19,6 +19,7 @@ const PUBLIC_PATH_PATTERNS = [
   /^\/contracts\/[^/]+\/pdf$/,
   /^\/invoices\/[^/]+\/pay$/,
   /^\/proposals\/[^/]+\/view$/,
+  /^\/refer$/,
 ];
 
 /**

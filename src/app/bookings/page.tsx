@@ -7,9 +7,24 @@ import { StaffNav } from "@/components/staff-nav";
 import { BOOKING_STATUS_COLORS } from "@/lib/booking-status";
 import { EmptyState } from "@/components/EmptyState";
 
-export default async function BookingsPage() {
+export default async function BookingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
   const bookings = await prisma.booking.findMany({
-    where: { organizationId: DEFAULT_ORG_ID },
+    where: {
+      organizationId: DEFAULT_ORG_ID,
+      ...(q
+        ? {
+            OR: [
+              { eventName: { contains: q, mode: "insensitive" } },
+              { client: { name: { contains: q, mode: "insensitive" } } },
+            ],
+          }
+        : {}),
+    },
     orderBy: { startDate: "desc" },
     include: { client: true },
   });
@@ -23,6 +38,24 @@ export default async function BookingsPage() {
         <h1 className="relative font-brand-heading text-3xl font-semibold">Bookings</h1>
         <p className="relative text-sm text-white/70">{bookings.length} total</p>
       </div>
+
+      <form className="flex gap-2" action="/bookings">
+        <input
+          type="text"
+          name="q"
+          defaultValue={q}
+          placeholder="Search by event or client…"
+          className="flex-1 rounded-lg border border-brand-plum/15 px-3 py-2 text-sm"
+        />
+        <button type="submit" className="rounded-lg bg-brand-plum px-4 py-2 text-sm font-medium text-white">
+          Search
+        </button>
+        {q && (
+          <Link href="/bookings" className="self-center text-sm text-brand-plum underline">
+            Clear
+          </Link>
+        )}
+      </form>
 
       <ul className="app-card divide-y divide-brand-plum/10 overflow-hidden">
         {bookings.length === 0 && (
