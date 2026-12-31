@@ -22,7 +22,8 @@ type IconName =
   | "settings"
   | "partner"
   | "newBooking"
-  | "more";
+  | "more"
+  | "health";
 
 const ICON_PATHS: Record<IconName, string> = {
   dashboard: "M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6V11h-6v9zm0-16v5h6V4h-6z",
@@ -41,6 +42,7 @@ const ICON_PATHS: Record<IconName, string> = {
   partner: "M12 3c-2.5 2-4 4-4 6.5a4 4 0 008 0C16 7 14.5 5 12 3zM12 14v7M8 18c0-2.2 1.8-4 4-4s4 1.8 4 4",
   newBooking: "M12 4v16m-8-8h16",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  health: "M22 12h-4l-3 9L9 3l-3 9H2",
 };
 
 function Icon({ name, className }: { name: IconName; className?: string }) {
@@ -68,6 +70,7 @@ const MORE_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/reminders", label: "Reminders", icon: "reminders" },
   { href: "/bank", label: "Bank", icon: "bank" },
   { href: "/settings/contract-template", label: "Settings", icon: "settings" },
+  { href: "/settings/health", label: "System health", icon: "health" },
 ];
 
 const ALL_LINKS = [...PRIMARY_LINKS, ...MORE_LINKS];
